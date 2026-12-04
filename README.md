@@ -6,6 +6,19 @@ For a first run, try the worked example in Center. A 12-floor building with 1,20
 
 **All infrastructure measurements and capacities in this demonstration are synthetic.** The coefficients are illustrative. The map points represent planning areas for this exercise.
 
+## Explore the map
+
+Run the Center housing example, open **Water pipes**, and select **Current** and then **With plan**. Center's pipe carries 3,200 m³/day before construction and 3,440 m³/day with the added residents. Select the upstream branch at Shugyla to see the same additional 240 m³/day alongside demand from the other areas it serves.
+
+| Map layer | What you can explore |
+| --- | --- |
+| Districts | Select a district to see its existing infrastructure load and edit its building plan. Expand the map to give the district markers more space. |
+| Water pipes | Select a pipe or district to compare flow, capacity, utilization and the areas supplied by that branch. |
+| Junctions | Select a junction, pick a traffic period and press Play or step forward five seconds. Adjust the main road's share of green time and compare the queues on both approaches at the same elapsed time. |
+| Power feeders | Select a feeder to compare current and planned electricity demand in MW. A new building also increases demand on each upstream feeder. |
+
+Each utility branch sums the demand and assumed capacities of the areas it supplies. Width indicates how many areas depend on it, and color shows utilization for the selected scenario. The routes are schematic. The junctions use uniform arrivals, empty starting queues and a repeating 60-second signal over five simulated minutes. Changing a setting recalculates the queues from the start so you can compare the same moment under two scenarios. The traffic load indicator shows the busier approach relative to its share of green time.
+
 <!-- public-release:start -->
 
 <https://main-iai.tail9b1bdc.ts.net:8443/>

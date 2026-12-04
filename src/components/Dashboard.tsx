@@ -1,8 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { calculate, districtIds, getDistrict, headroom, networks, objectTypes, rankDistricts, riskLevel, validateObject, type DistrictId, type ObjectType, type PlannedObject } from '../lib/calc';
+import { calculate, districtIds, getDistrict, headroom, networks, objectTypes, rankDistricts, riskLevel, validateObject, type DistrictId, type Network, type ObjectType, type PlannedObject } from '../lib/calc';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import { getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
 import { BrandMark, Icon } from './Icons';
@@ -11,16 +10,14 @@ import MethodDialog from './MethodDialog';
 import LanguageSwitch from './LanguageSwitch';
 import PrintReport from './PrintReport';
 import NaturalLanguageInput from './NaturalLanguageInput';
+import PlanningMap from './PlanningMap';
+import type { MapMode, Stage } from '../lib/map-scenario';
 import './dashboard.css';
 
-const CityMap = dynamic<{ selected: DistrictId; lang: Lang; onSelect: (id: DistrictId) => void }>(
-  () => import('./CityMap'), { ssr: false },
-);
 const emptyPlan: ReadonlyArray<PlannedObject & { id: number }> = [];
 type PlanByDistrict = Partial<Record<DistrictId, typeof emptyPlan>>;
 type AnalysisState = { key: string; response?: AnalysisResponse; failed?: boolean };
 const peopleLabels = { residential: 'residents', school: 'pupils', mall: 'visitors' } as const;
-const riskLevels = ['normal','high','critical'] as const;
 const housingExample: PlannedObject = { type: 'residential', floors: 12, people: 1200 };
 
 function matchesHousingExample(object: PlannedObject) {
@@ -41,6 +38,9 @@ function showResults() {
 export default function Dashboard() {
   const [lang, setLang] = useState<Lang>('kk');
   const [selected, setSelected] = useState<DistrictId>('center');
+  const [mapMode, setMapMode] = useState<MapMode>('overview');
+  const [mapStage, setMapStage] = useState<Stage>('planned');
+  const [mapExpanded, setMapExpanded] = useState(false);
   const [type, setType] = useState<ObjectType>('residential');
   const [floors, setFloors] = useState('12');
   const [people, setPeople] = useState('1200');
@@ -133,6 +133,14 @@ export default function Dashboard() {
     if (object.people !== undefined) setPeople(String(object.people));
     setValidated(false);
   }
+  function inspectNetwork(network: Network) {
+    setMapMode(network === 'transport' ? 'traffic' : network);
+    setMapStage('planned');
+    requestAnimationFrame(() => {
+      document.getElementById('map-heading')?.focus({ preventScroll: true });
+      document.getElementById('planning-map')?.scrollIntoView({ block: 'start' });
+    });
+  }
   const ranked = objects.length ? rankDistricts(objects) : [];
   return <div className="qt-app">
     <header className="topbar"><div className="qt-container masthead">
@@ -155,12 +163,11 @@ export default function Dashboard() {
           {exampleInPlan ? d.example.view : plans.center?.length ? d.example.add : d.example.run}<Icon name="arrow" size={16}/>
         </button>
       </div>
-      <div className="planning-grid">
-        <div className="map-column"><section className="qt-panel map-panel" aria-labelledby="map-heading">
-          <div className="map-heading"><div className="panel-line"><span className="square-icon"><Icon name="map" size={20}/></span><h2 id="map-heading">{d.map.heading}</h2></div><span className="map-location"><Icon name="pin" size={15}/>{d.page.city}</span></div>
-          <div className="map-viewport" aria-label={d.map.map}><div className="map-pending" aria-hidden="true"><Icon name="map"/>{d.map.loading}</div><CityMap selected={selected} lang={lang} onSelect={setSelected}/></div>
-          <div className="map-legend"><span>{d.map.legend}</span><div>{riskLevels.map(r => <RiskLabel key={r} d={d} risk={r}/>)}</div></div>
-        </section>
+      <div className={'planning-grid' + (mapExpanded ? ' planning-grid-expanded' : '')}>
+        <div className="map-column">
+          <PlanningMap lang={lang} selected={selected} onSelect={setSelected} plans={plans}
+            mode={mapMode} stage={mapStage} expanded={mapExpanded} onModeChange={setMapMode}
+            onStageChange={setMapStage} onExpand={() => setMapExpanded(value => !value)}/>
         <section className="district-overview" aria-labelledby="current-heading">
           <div className="overview-heading"><div><span className="eyebrow"><Icon name="pin" size={13}/>{d.districts[selected]}</span><h2 id="current-heading">{d.inspector.subtitle}</h2></div><span className="overview-peak">{d.inspector.peak}<strong>{pct(baselinePeak)}</strong></span></div>
           <div className="network-cards">{networks.map(n => {
@@ -199,7 +206,7 @@ export default function Dashboard() {
           </div>
         </aside>
       </div>
-      {objects.length > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)}/>}
+      {objects.length > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork}/>}
     </main>
     {showMethod && <MethodDialog lang={lang} onLanguage={selectLang} onClose={()=>setShowMethod(false)}/>}
     <PrintReport lang={lang} district={selected} objects={objects} loads={loads} best={ranked[0]} analysis={active?.response} analysisFailed={status === 'error'}/>

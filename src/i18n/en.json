@@ -1,4 +1,67 @@
 {
+  "layers": {
+    "heading": "Infrastructure map",
+    "expand": "Enlarge map",
+    "collapse": "Standard map size",
+    "inspectOnMap": "Inspect on map",
+    "runHint": "Playback runs at 5× speed. Change settings to compare the same moment in the cycle.",
+    "added": "Added demand",
+    "stageHint": "Select a line or district on the map to inspect it.",
+    "trafficStageHint": "Select a junction and start the simulation.",
+    "label": "Map layers",
+    "modes": {
+      "overview": "Districts",
+      "water": "Water pipes",
+      "traffic": "Junctions",
+      "electricity": "Power feeders"
+    },
+    "stageLabel": "Demand scenario",
+    "stage": {
+      "current": "Current",
+      "planned": "With plan"
+    },
+    "utilization": "Capacity used",
+    "queue": "Queued",
+    "synthetic": "Illustrative network and demand",
+    "seconds": "s",
+    "vehicles": "veh",
+    "waterPipe": "Water pipe",
+    "powerFeeder": "Power feeder",
+    "junction": "Traffic junction",
+    "signal": "Traffic signal",
+    "mainGreen": "Main approach green",
+    "crossGreen": "Cross approach green",
+    "approaches": {
+      "main": "Main approach",
+      "side": "Cross approach"
+    },
+    "flow": "Flow",
+    "power": "Power demand",
+    "serves": "Serves",
+    "utilityGuide": "Line color shows load. Thicker lines supply more districts.",
+    "utilityMethod": "This schematic adds the demand and capacity of the districts supplied by each line. Adding a building changes the demand along its supply path.",
+    "trafficGuide": "The horizontal road is the main approach. Green marks the open approach. Orange bars show up to four waiting vehicles per approach.",
+    "trafficMethod": "The model starts with empty queues and adds traffic to two approaches each second. Capacity use is the higher of the two approach loads. Vehicle counts are model estimates.",
+    "period": "Traffic period",
+    "periods": {
+      "offPeak": "Off-peak",
+      "normal": "Typical",
+      "rush": "Rush hour"
+    },
+    "split": "Main approach green time",
+    "play": "Play",
+    "pause": "Pause",
+    "replay": "Replay",
+    "step": "Step 5 s",
+    "reset": "Reset",
+    "served": "Departed",
+    "demand": "Arrival rate",
+    "remaining": "until signal changes",
+    "setPlan": "Add a building to see how it changes demand.",
+    "trafficCapacity": "Busiest approach",
+    "scale": "Risk scale",
+    "clock": "Simulation clock"
+  },
   "brand": {
     "name": "QalaTwin",
     "tagline": "Urban planning"

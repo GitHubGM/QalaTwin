@@ -1,6 +1,9 @@
 import type { SVGProps } from 'react';
 
 const paths = {
+  expand: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  shrink: 'M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4',
+  junction: 'M9 3h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M12 7h.01 M12 11h.01 M12 15h.01 M12 19v3 M4 6l3 2 M17 8l3-2 M4 12l3 2 M17 14l3-2',
   map: 'm3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2z M9 3v15 M15 6v15',
   pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0z',
   book: 'M3 5c4-1.5 6-1.5 9 1 3-2.5 5-2.5 9-1v14c-4-1.5-6-1.5-9 1-3-2.5-5-2.5-9-1z M12 6v14',

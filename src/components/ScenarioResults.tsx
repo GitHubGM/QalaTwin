@@ -1,5 +1,5 @@
 import type { AnalysisResponse } from '../lib/ai-analysis';
-import { measureCatalog, networks, type DistrictId, type Loads, type RankedDistrict, type Risk } from '../lib/calc';
+import { measureCatalog, networks, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
 import { getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
 
@@ -20,9 +20,10 @@ type ResultsProps = {
   report?: AnalysisResponse;
   aiStatus: 'loading' | 'error' | 'ready';
   regenerate: () => void;
+  onInspectNetwork: (network: Network) => void;
 };
 
-export default function ScenarioResults({ loads, lang, district, ranked, remaining, report, aiStatus, regenerate }: ResultsProps) {
+export default function ScenarioResults({ loads, lang, district, ranked, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
   const d = getDictionary(lang);
   const fmt = numberFormatter(lang);
   const pct = (n: number) => fmt.format(n) + d.common.percent;
@@ -36,7 +37,9 @@ export default function ScenarioResults({ loads, lang, district, ranked, remaini
         <div className="impact-change"><b>{pct(loads[limiting].before)}</b><Icon name="arrow" size={19}/><b>{pct(loads[limiting].after)}</b>
           <RiskLabel d={d} risk={loads[limiting].risk}/></div>
       </div>}
-      <p className="impact-guide" id="impact-guide">{d.results.guide}</p>
+      <div className="impact-map-link"><p className="impact-guide" id="impact-guide">{d.results.guide}</p>
+        {limiting && <button type="button" className="qt-secondary" onClick={() => onInspectNetwork(limiting)}><Icon name="map" size={16}/>{d.layers.inspectOnMap}</button>}
+      </div>
       <table className="impact-table" aria-describedby="impact-guide">
         <thead><tr><th>{d.common.network}</th><th>{d.results.before}</th><th>{d.results.after}</th><th>{d.results.increase}</th><th>{d.results.risk}</th>{report && <th>{d.results.afterMeasures}</th>}</tr></thead>
         <tbody>{networks.map(n => <tr key={n}>

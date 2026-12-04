@@ -1,11 +1,20 @@
 'use client';
 
+import { useMemo } from 'react';
 import { getDictionary, numberFormatter, type Lang } from '../i18n';
-import { rankDistricts, type DistrictId } from '../lib/calc';
+import { calculate, getDistrict, networks, rankDistricts, riskLevel, type DistrictId, type Risk } from '../lib/calc';
+import { simulateJunction, type JunctionState } from '../lib/junctions';
+import type { MapScenarioProps } from '../lib/map-scenario';
+import { utilitySegments } from '../lib/network-layers';
 import { districtLocations } from '../lib/locations';
 import { placeMapLabels, type MapPoint } from './map-label-layout';
+import { JunctionSymbol, UtilityRoutes, UtilitySymbol } from './NetworkMapSymbols';
 
-export type MapProps = { selected: DistrictId; onSelect: (id: DistrictId) => void; lang: Lang };
+export interface MapProps extends MapScenarioProps {
+  selected: DistrictId;
+  onSelect: (id: DistrictId) => void;
+  lang: Lang;
+}
 export const markers = rankDistricts([]).map(item => ({ ...item, ...districtLocations[item.districtId] }));
 export const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
@@ -15,13 +24,59 @@ interface MarkerLayerProps extends MapProps {
   project: (coordinates: readonly [number, number]) => MapPoint;
 }
 
-export function MarkerLayer({ selected, onSelect, lang, width, height, project }: MarkerLayerProps) {
+type Feature = {
+  id: DistrictId;
+  risk: Risk;
+  compact: string;
+  detail: string;
+  accessible: string;
+  junction?: JunctionState;
+};
+
+export function MarkerLayer({ selected, onSelect, lang, width, height, project, mode, stage, plans, trafficSettings, elapsed }: MarkerLayerProps) {
   const d = getDictionary(lang);
-  const decimal = numberFormatter(lang);
-  const pins = markers.map(marker => ({ id: marker.districtId, marker, ...project(marker.coordinates) }));
-  const labels = placeMapLabels(pins, selected, width, height);
-  return <div className="qt-marker-layer">
+  const utility = mode === 'water' || mode === 'electricity' ? mode : undefined;
+  const segments = useMemo(() => utility ? utilitySegments(utility, plans) : [], [utility, plans]);
+  const features = useMemo<Feature[]>(() => {
+    const decimal = numberFormatter(lang);
+    const integer = numberFormatter(lang, 0);
+    function loadFeature(id: DistrictId, load: number, label: string): Feature {
+      const risk = riskLevel(load);
+      const value = decimal.format(load) + d.common.percent;
+      return {
+        id, risk, compact: utility ? value : d.risks[risk], detail: value + ' · ' + d.risks[risk],
+        accessible: [d.districts[id], label, d.layers.stage[stage], value, d.risks[risk]].join(', '),
+      };
+    }
+    if (utility) return segments.map(segment => loadFeature(segment.districtId,
+      stage === 'planned' ? segment.after : segment.before,
+      utility === 'water' ? d.layers.waterPipe : d.layers.powerFeeder));
+    return markers.map(marker => {
+      const id = marker.districtId;
+      const district = getDistrict(id);
+      const objects = stage === 'planned' ? plans[id] ?? [] : [];
+      if (mode === 'traffic') {
+        const junction = simulateJunction(district, objects, trafficSettings, elapsed);
+        const queue = d.layers.queue + ' ' + integer.format(junction.queue);
+        return {
+          id, risk: junction.risk, junction, detail: queue, compact: queue,
+          accessible: [d.districts[id], d.layers.junction, d.layers.stage[stage], queue,
+            junction.phase === 'main' ? d.layers.mainGreen : d.layers.crossGreen, d.risks[junction.risk]].join(', '),
+        };
+      }
+      const loads = calculate(district, objects);
+      return loadFeature(id, Math.max(...networks.map(n => loads[n].after)), d.layers.utilization);
+    });
+  }, [d, lang, stage, mode, plans, segments, trafficSettings, elapsed, utility]);
+  const byId = new Map(features.map(feature => [feature.id, feature]));
+  const pins = useMemo(() => markers.map(marker => ({
+    id: marker.districtId, ...project(marker.coordinates),
+  })), [project]);
+  const labels = useMemo(() => placeMapLabels(pins, selected, width, height), [pins, selected, width, height]);
+  return <div className="qt-marker-layer" data-map-mode={mode} data-stage={stage}>
     <svg className="qt-leaders" width={width} height={height} aria-hidden="true">
+      {utility && <UtilityRoutes segments={segments} layer={utility} stage={stage}
+        selected={selected} project={project} onSelect={onSelect} />}
       {pins.map(pin => {
         const box = labels.get(pin.id);
         if (!box) return null;
@@ -30,21 +85,23 @@ export function MarkerLayer({ selected, onSelect, lang, width, height, project }
           y2={Math.max(box.y, Math.min(pin.y, box.y + box.height))} />;
       })}
     </svg>
-    {pins.map(({ id, marker, x, y }) => {
+    {pins.map(({ id, x, y }) => {
       if (x < 0 || y < 0 || x > width || y > height) return null;
+      const feature = byId.get(id);
+      if (!feature) return null;
+      const { risk, junction, compact, detail, accessible } = feature;
       const label = labels.get(id);
       const name = d.districts[id];
-      const value = decimal.format(marker.maxLoad) + d.common.percent;
-      const risk = d.risks[marker.risk];
       return <div key={id} className={'qt-marker-anchor' + (id === selected ? ' qt-active' : '')} style={{ left: x, top: y }}>
-        <button type="button" className={'qt-marker qt-' + marker.risk} title={name}
-          aria-label={name + ', ' + d.map.legend + ' ' + value + ', ' + risk}
+        <button type="button" className={'qt-marker qt-' + risk} title={name} data-district={id}
+          aria-label={accessible}
           aria-pressed={id === selected} onClick={() => onSelect(id)}>
-          <span className="qt-halo"><i /></span>
+          {junction ? <JunctionSymbol state={junction}/> : utility
+            ? <UtilitySymbol layer={utility}/> : <span className="qt-halo"><i /></span>}
           {label && <span className="qt-label" aria-hidden="true" style={{
             left: label.x - x + 22, top: label.y - y + 22, width: label.width, height: label.height,
           }}>
-            <b>{name}</b><span>{!label.compact && value + ' · '}{risk}</span>
+            <b>{name}</b><span>{label.compact ? compact : detail}</span>
           </span>}
         </button>
       </div>;

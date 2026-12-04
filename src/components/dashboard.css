@@ -58,6 +58,20 @@
 .map-heading,.panel-line,.overview-heading,.plan-list-heading,.results-heading,.map-legend,.map-legend>div,.network-name,.network-bottom,.numeric-control,.calculate-button,.result-headroom,.ai-status { display: flex; align-items: center; }
 .map-heading,.overview-heading,.map-legend,.network-bottom,.plan-list-heading,.results-heading { justify-content: space-between; gap: 10px; }
 .map-heading { padding-block: 13px; }
+.map-panel { scroll-margin-top: 84px; }
+.map-heading-actions { display:flex; align-items:center; gap:12px; }
+.map-panel .map-layer-guide { padding:6px 16px; color:var(--sub); font-size:12px; line-height:1.45; }
+.map-heading .map-expand { min-height:34px; height:34px; width:34px; padding:0; justify-content:center; }
+.planning-grid-expanded .map-column { display:contents; }
+.planning-grid-expanded .map-panel { grid-column:1 / -1; }
+.planning-grid-expanded .map-viewport { height:clamp(400px,62vh,740px); }
+.planning-grid-expanded .district-overview { margin-top:0; }
+.impact-map-link { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.impact-map-link .impact-guide { flex:1 1 260px; }
+.impact-map-link button { margin:8px 12px 8px 0; }
+@media(max-width:600px) {
+  .impact-map-link button { margin:0 12px 10px; }
+}
 .panel-line { gap: 10px;min-width:0; }
 .square-icon { width: 34px; height: 34px; border-radius: 8px; background: #edf3e9; color: #30624b; display: inline-grid; place-items: center; flex: 0 0 auto; }
 .panel-line h2,.panel-line h3,.overview-heading h2 { font-size: 19px; font-weight: 640; line-height: 1.26; letter-spacing: -.037em; }

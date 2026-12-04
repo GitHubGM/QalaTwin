@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { getDictionary } from '../i18n';
+import { districtLocations } from '../lib/locations';
 import { Attribution, MarkerLayer, MapControls, markers, tileUrl } from './MapShared';
 import MapGrid from './MapGrid';
 import { compactMapWidth, sideLabelPadding } from './map-label-layout';
@@ -22,12 +23,23 @@ function isolateFromMap(element) {
   L.DomEvent.disableScrollPropagation(element);
 }
 
-function MapContent({ selected, onSelect, lang }) {
+function MapContent(props) {
+  const {lang} = props;
   const map=useMap();
   const [failed,setFailed]=useState(false);
-  const [,refresh]=useState(0);
+  const [viewRevision,refresh]=useState(0);
   useMapEvents({move:()=>refresh(seq=>seq+1),zoom:()=>refresh(seq=>seq+1),resize:()=>refresh(seq=>seq+1)});
+  // Leaflet mutates its map on pan and zoom. Reproject on those events and
+  // retain the label positions between ticks of the junction simulation.
+  const projectMarker=useCallback(coordinates=>map.latLngToContainerPoint(coordinates),[map,viewRevision]);
   const bounds=map.getBounds(), size=map.getSize();
+  const previousSelection=useRef(props.selected);
+  useEffect(()=>{
+    if (previousSelection.current===props.selected) return;
+    previousSelection.current=props.selected;
+    const coordinates=districtLocations[props.selected].coordinates;
+    if (!map.getBounds().contains(coordinates)) map.panTo(coordinates,{animate:false});
+  },[map,props.selected]);
   useEffect(()=>{
     const controls=map.getContainer().querySelectorAll('.qt-marker-layer,.qt-controls,.qt-sources,.qt-attribution');
     controls.forEach(isolateFromMap);
@@ -46,8 +58,7 @@ function MapContent({ selected, onSelect, lang }) {
         const p=map.latLngToContainerPoint([lat,lng]);return [p.x,p.y];
       }}/>
     <TileLayer url={tileUrl} maxZoom={19} eventHandlers={{tileerror:()=>setFailed(true),tileload:()=>setFailed(false)}}/>
-    <MarkerLayer selected={selected} onSelect={onSelect} lang={lang} width={size.x} height={size.y}
-      project={coordinates => map.latLngToContainerPoint(coordinates)} />
+    <MarkerLayer {...props} width={size.x} height={size.y} project={projectMarker} />
     <MapControls lang={lang} zoom={value=>map.setZoom(map.getZoom()+value)} reset={()=>fitDistricts(map)} />
     {failed && <small className="qt-tiles-warning" role="status">{getDictionary(lang).map.tilesUnavailable}</small>}
     <Attribution lang={lang}/>
