@@ -2,7 +2,7 @@ import { z } from "zod";
 import { getDictionary, languages } from "../i18n/index.ts";
 import {
   annualGrowth, applyMeasures, calculate, districtIds, estimateMeasures, forecastCriticalYears,
-  forecastHorizon, getDistrict, measureCatalog, measureIds, networks, objectTypes, rankDistricts, validateObject,
+  forecastHorizon, getDistrict, measureCatalog, measureIds, networks, objectTypes, validateObject,
   type Loads, type Network, type Risk,
 } from "./calc.ts";
 import { generateJson, type ModelProvider } from "./ai-provider.ts";
@@ -42,11 +42,24 @@ const reportSchema = z.strictObject({
     amount: z.number(),
     reason: prose,
   })).max(measureIds.length),
-  locationAdvice: prose,
-  limitations: prose,
 });
 
 type Report = z.infer<typeof reportSchema>;
+
+// The calculator owns every number. Model prose that contains a digit could contradict it,
+// so such sentences are removed; an explanation left empty is sent back for a retry.
+const digit = /\p{Nd}/u;
+function wordsOnly(text: string) {
+  return text.split(/(?<=[.!?…])\s+/u).filter(sentence => !digit.test(sentence)).join(" ").trim();
+}
+export function stripNumericProse<T extends Report>(report: T): T {
+  return {
+    ...report,
+    summary: wordsOnly(report.summary),
+    bottlenecks: report.bottlenecks.map(item => ({ ...item, explanation: wordsOnly(item.explanation) })),
+    measures: report.measures.map(item => ({ ...item, reason: wordsOnly(item.reason) })),
+  };
+}
 
 function reportSchemaFor(loads: Loads) {
   const eligible = networks.filter(network => loads[network].risk !== "normal");
@@ -83,8 +96,12 @@ function summarizeLoads(loads: Loads): AnalysisRound["afterMeasures"] {
   return result;
 }
 
+const wordsOnlyCorrection = "Write every prose field in words only. Do not use digits, percentages or numeric values: the interface shows the calculated numbers.";
+
 function checkReport(report: Report, loads: Loads, lang: keyof typeof writingInstructions) {
-  const prose = [report.summary, report.locationAdvice, report.limitations].join(" ");
+  const fields = [report.summary, ...report.bottlenecks.map(item => item.explanation), ...report.measures.map(item => item.reason)];
+  if (fields.some(field => !field)) return wordsOnlyCorrection;
+  const prose = fields.join(" ");
   const hasExpectedScript = lang === "en" ? /[A-Za-z]/.test(prose) : /\p{Script=Cyrillic}/u.test(prose);
   if (!hasExpectedScript) return writingInstructions[lang];
   const seen = new Set<Network>();
@@ -122,21 +139,22 @@ export async function analyzePlan(
     "You explain Qyzylorda urban planning scenarios for public planners.",
     writingInstructions[lang],
     "Keep JSON keys, IDs and enums in English.",
-    "Only use supplied numbers and precomputed comparisons. Write each prose field in 1–2 short sentences. Round displayed percentages to one decimal.",
+    "Never write digits, percentages or other numeric values in any prose field. The interface shows every calculated number next to your text. Name networks with the glossary and describe risk with the glossary risk words only. Write each prose field in 1–2 short sentences.",
     "Identify every critical network and any material high-risk network, once each, using its exact post-plan risk. Never list a normal network as a bottleneck.",
     "Copy each bottleneck severity from selectedDistrictRisks. The ranking compares other locations and cannot supply the selected district's severity.",
     "Recommend catalog measures only where justified. Use each measure ID at most once and stay in its allowed range.",
     "Prefer the lowest-cost set that brings every network to 90% or below. Catalog costPerUnit is synthetic, in million KZT per capacity unit or percentage point. The months field is an illustrative lead time. The calculator computes the final estimates.",
+    "A demand_reduction_percent measure reduces only the demand added by the planned objects, never the district's existing demand. A capacity measure adds capacity in the network's unit.",
     "Explain each reason qualitatively. The calculator separately displays verified amounts and outcomes.",
     "If no measure is warranted return an empty measures array and explicitly explain why in the summary.",
-    "Use the calculated ranking to explain the best location and its trade-off for this same plan.",
+    "Do not recommend, compare or rank districts. The interface shows the calculated district ranking.",
     "The forecast compares first critical years without and with the plan at fixed capacity. Only existing demand grows at synthetic annual rates. Zero means critical now and null means the threshold was not crossed within the horizon. Describe these estimates as illustrative.",
     "Use socialNeeds as an illustrative Almaty reference for this plan. If schoolPlacesBalance is negative, mention the shortfall in the summary and suggest adding a school. If kindergartenPlacesRequired is positive, mention the need in the summary and suggest including a kindergarten. Keep these suggestions out of the measures catalog.",
     "Mapped facility counts come from an OpenStreetMap snapshot assigned to the nearest district marker. Branch risks model the submitted district plan on illustrative water and electricity networks. Give higher priority to a critical utility serving a mapped hospital: use the selected district's risk and hospital count for local advice, or the same branch's risk and hospital count for branch advice. Keep branch risks separate from selectedDistrictRisks. Do not imply confirmed connections or outages.",
-    "Identify the synthetic data and illustrative coefficients in limitations. Never claim these are measured values, engineering norms or development approvals.",
+    "All district data and coefficients are synthetic. Never present them as measured values, engineering norms or development approvals.",
   ].join("\n");
   const facts = {
-    district, plannedObjects: objects, loads, selectedDistrictRisks, ranking: rankDistricts(objects), measureCatalog,
+    district, plannedObjects: objects, loads, selectedDistrictRisks, measureCatalog,
     socialNeeds: socialNeeds(objects),
     mappedFacilities: { selectedDistrict: facilitiesByDistrict[districtId], affectedUtilityBranches },
     forecast: { horizonYears: forecastHorizon, syntheticAnnualGrowth: annualGrowth, yearsUntilCritical: forecastCriticalYears(loads) },
@@ -150,7 +168,7 @@ export async function analyzePlan(
     return { measures: verified.measures, afterMeasures: summarizeLoads(verified.loads) };
   }
 
-  let generated = await generateJson(schema, instructions, facts, signal, verifyReport);
+  let generated = await generateJson(schema, instructions, facts, signal, verifyReport, stripNumericProse);
   let latest = verifyRound(generated.value);
   const rounds = [latest];
   const refineInstructions = [
@@ -168,7 +186,7 @@ export async function analyzePlan(
     try {
       const revised = await generateJson(schema, refineInstructions, {
         ...facts, previousRound: latest, loadsAtCatalogLimits,
-      }, refinementSignal, verifyReport);
+      }, refinementSignal, verifyReport, stripNumericProse);
       signal.throwIfAborted();
       if (refinementExpired()) break;
       latest = verifyRound(revised.value);

@@ -62,6 +62,7 @@ export async function generateJson<T>(
   input: unknown,
   signal: AbortSignal,
   verify?: (value: T) => string | undefined,
+  prepare?: (value: T) => T,
 ) {
   const start = Date.now();
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(overallTimeoutMs)]);
@@ -94,10 +95,11 @@ export async function generateJson<T>(
         attemptSignal.throwIfAborted();
         const parsed = schema.safeParse(completion.value);
         if (!parsed.success) throw new InvalidOutput(invalidJson);
-        const correction = verify?.(parsed.data);
+        const value = prepare ? prepare(parsed.data) : parsed.data;
+        const correction = verify?.(value);
         if (correction) throw new InvalidOutput(correction);
         return {
-          value: parsed.data, model: completion.model, provider,
+          value, model: completion.model, provider,
           generatedAt: new Date().toISOString(), durationMs: Date.now() - start,
         };
       } catch (error) {

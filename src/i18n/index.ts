@@ -25,8 +25,17 @@ export function getDictionary(lang: Lang): Dictionary {
 
 const locales = { kk: "kk-KZ", ru: "ru-KZ", en: "en-GB" } satisfies Record<Lang, string>;
 
+/** Every number, date and plural rule in the UI uses the same regional locale. */
+export function localeFor(lang: Lang) {
+  return locales[lang];
+}
+
+export function formatNumber(lang: Lang, options?: Intl.NumberFormatOptions) {
+  return new Intl.NumberFormat(locales[lang], options);
+}
+
 export function numberFormatter(lang: Lang, digits = 1) {
-  return new Intl.NumberFormat(locales[lang], {
+  return formatNumber(lang, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });

@@ -3,7 +3,7 @@ import test from "node:test";
 import { z } from "zod";
 import { POST as analyze } from "../src/app/api/analysis/route.ts";
 import { POST as parse } from "../src/app/api/parse/route.ts";
-import type { AnalysisResponse } from "../src/lib/ai-analysis.ts";
+import { stripNumericProse, type AnalysisResponse } from "../src/lib/ai-analysis.ts";
 import { districtIds } from "../src/lib/calc.ts";
 import { countServedFacilities, facilitiesByDistrict } from "../src/lib/facilities.ts";
 
@@ -52,7 +52,7 @@ const plan = { districtId: "merey", objects: [{ type: "residential", floors: 12,
 function report(waterSeverity: "critical" | "normal" = "critical") {
   const text = "Талдау.";
   return {
-    summary: text, locationAdvice: text, limitations: text,
+    summary: text,
     bottlenecks: [{ network: "water", severity: waterSeverity, explanation: text }],
     measures: [{ measureId: "water_main", amount: 99999, reason: text }],
   };
@@ -153,7 +153,7 @@ test("the Center housing schema rules out both incorrect bottleneck combinations
   const fixture = "English test fixture.";
   function centerReport(water: "critical" | "high", electricity: "critical" | "high") {
     return {
-      summary: fixture, locationAdvice: fixture, limitations: fixture,
+      summary: fixture,
       bottlenecks: [
         { network: "transport", severity: "critical", explanation: fixture },
         { network: "water", severity: water, explanation: fixture },
@@ -240,10 +240,10 @@ test("analysis corrects inconsistent risk and recomputes the effect of a clamped
     const body = JSON.parse(String(init?.body));
     const facts = JSON.parse(body.messages[1].content);
     assert.equal(facts.loads.water.risk, "critical");
-    assert.equal(facts.ranking[0].districtId, "left_bank");
+    assert.equal(facts.ranking, undefined);
     if (requests === 2) assert.match(body.messages[0].content, /Correct the previous attempt/);
     const content = JSON.stringify({
-      summary: marker, limitations: marker, locationAdvice: marker,
+      summary: marker,
       bottlenecks: [{ network: "water", severity: requests === 1 ? "normal" : "critical", explanation: marker }],
       measures: [{ measureId: "water_main", amount: 99999, reason: marker }],
     });
@@ -467,4 +467,34 @@ test("cancelling an in-flight refinement stops provider attempts", async t => {
   assert.equal(refinementSignal?.aborted, true);
   assert.equal(res.status, 503);
   assert.deepEqual(await res.json(), { error: "ai_unavailable" });
+});
+
+test("numeric sentences are removed from model prose so it cannot contradict the calculator", () => {
+  const cleaned = stripNumericProse({
+    summary: "Көлік жүктемесі 93,5%-ға жетеді. Бұл қауіпті деңгей.",
+    bottlenecks: [{ network: "transport", severity: "critical", explanation: "Жаңа үй көлік ағынын арттырады. Бұл 90% шектен асады." }],
+    measures: [{ measureId: "road_capacity", amount: 300, reason: "Көше өткізу қабілеті артады." }],
+  });
+  assert.equal(cleaned.summary, "Бұл қауіпті деңгей.");
+  assert.equal(cleaned.bottlenecks[0].explanation, "Жаңа үй көлік ағынын арттырады.");
+  assert.equal(cleaned.measures[0].reason, "Көше өткізу қабілеті артады.");
+  assert.equal(cleaned.measures[0].amount, 300);
+});
+
+test("a summary made only of numbers is sent back for a words-only retry", async t => {
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body));
+    requests.push(body.messages[0].content);
+    const output = report();
+    if (requests.length === 1) output.summary = "Су жүктемесі 75% аспайды.";
+    return Response.json({ done: true, model: "test", message: { content: JSON.stringify(output) } });
+  });
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 200);
+  assert.ok(requests.length >= 2);
+  assert.match(requests[1], /words only/);
+  const result: AnalysisResponse = await res.json();
+  assert.equal(result.report.summary, "Талдау.");
+  assert.ok(!/\p{Nd}/u.test(JSON.stringify([result.report.summary, result.report.bottlenecks, result.report.measures.map(m => m.reason)])));
 });

@@ -7,7 +7,7 @@ import { socialNeeds } from '../lib/social';
 import { facilitiesByDistrict } from '../lib/facilities';
 import { movePlan, type PlansByDistrict } from '../lib/plans';
 import { decodeScenario, encodeScenario, maxSharedObjects } from '../lib/share';
-import { getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
+import { formatNumber, getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
 import { BrandMark, Icon } from './Icons';
 import ScenarioResults, { DataNotice, RiskLabel } from './ScenarioResults';
 import MethodDialog from './MethodDialog';
@@ -61,6 +61,8 @@ export default function Dashboard() {
   const [linked, setLinked] = useState(false);
   const scrollOnRestore = useRef(false);
   const [analysis, setAnalysis] = useState<AnalysisState>();
+  // Finished analyses by plan + language + generation, so switching language back is instant.
+  const analysisCache = useRef(new Map<string, AnalysisResponse>());
   const [generation, setGeneration] = useState(0);
   const [showMethod, setShowMethod] = useState(false);
   const nextId = useRef(0);
@@ -134,12 +136,18 @@ export default function Dashboard() {
   }, [lang]);
   useEffect(() => {
     if (!objects.length) return;
+    const cached = analysisCache.current.get(analysisKey);
+    if (cached) {
+      setAnalysis({ key: analysisKey, response: cached });
+      return;
+    }
     const abort = new AbortController();
     async function analyze() {
       try {
         const response = await fetch('/api/analysis',{method:'POST',headers:{'Content-Type':'application/json'},body:requestBody,signal:abort.signal});
         if (!response.ok) throw new Error('analysis');
         const result = await response.json() as AnalysisResponse;
+        analysisCache.current.set(analysisKey, result);
         if (!abort.signal.aborted) setAnalysis({key:analysisKey,response:result});
       } catch {
         if (!abort.signal.aborted) setAnalysis({key:analysisKey,failed:true});
@@ -237,7 +245,7 @@ export default function Dashboard() {
           <div className="overview-heading"><div><span className="eyebrow"><Icon name="pin" size={13}/>{d.districts[selected]}</span><h2 id="current-heading">{d.inspector.subtitle}</h2></div><span className="overview-peak">{d.inspector.peak}<strong>{pct(baselinePeak)}</strong></span></div>
           <div className="network-cards">{networks.map(n => {
             const risk = riskLevel(loads[n].before);
-            const quantity = new Intl.NumberFormat(lang,{maximumFractionDigits:2});
+            const quantity = formatNumber(lang,{maximumFractionDigits:2});
             return <article key={n} className={'network-card risk-' + risk}><div className="network-name"><span className={'network-icon n-' + n}><Icon name={n} size={17}/></span><h3>{d.networks[n]}</h3></div>
               <div className="network-value">{fmt.format(loads[n].before)}<small>{d.common.percent}</small></div><div className="load-track"><i style={{width:Math.min(100,loads[n].before)+'%'}}/></div>
               <div className="network-bottom"><RiskLabel d={d} risk={risk}/><span title={d.common.current+' / '+d.common.capacity}>{quantity.format(loads[n].current)} / {quantity.format(loads[n].capacity)} {d.units[n]}</span></div>

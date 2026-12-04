@@ -1,6 +1,6 @@
 'use client';
 
-import { getDictionary, numberFormatter, type Lang } from '../i18n';
+import { formatNumber, getDictionary, numberFormatter, type Lang } from '../i18n';
 import { getDistrict, riskLevel, type DistrictId } from '../lib/calc';
 import {
   maxMainGreenPercent, minMainGreenPercent, simulateJunction, simulationDuration,
@@ -58,7 +58,7 @@ function UtilityReadout({ lang, mode, plans, selected, stage }: InspectorProps) 
   const segment = utilitySegments(mode, plans).find(s => s.districtId === selected);
   if (!segment) return null;
   const t = d.layers;
-  const quantity = new Intl.NumberFormat(lang, { maximumFractionDigits: mode === 'water' ? 2 : 4 });
+  const quantity = formatNumber(lang, { maximumFractionDigits: mode === 'water' ? 2 : 4 });
   const load = stage === 'current' ? segment.before : segment.after;
   const total = stage === 'current' ? segment.current : segment.planned;
   const added = segment.planned - segment.current;

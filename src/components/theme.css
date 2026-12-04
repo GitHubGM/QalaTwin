@@ -604,4 +604,19 @@
   .qt-app .ranking-toggle { display: inline-flex; margin-top: 8px; }
 }
 
+/* Calculator-owned lines inside the AI panel */
+.qt-app .ai-calculator {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
+  margin: 0 0 12px; font-size: 13.5px; line-height: 1.5;
+}
+.qt-app .ai-location { margin: 0 0 12px; font-size: 13.5px; line-height: 1.6; }
+.qt-app .ai-location .step-actor { display: inline-flex; margin-inline-end: 6px; vertical-align: 1px; }
+.qt-app .ai-calculator b { font-size: 15px; font-weight: 720; }
+.qt-app .ai-calculator .step-actor,
+.qt-app .ai-location .step-actor {
+  padding: 2px 7px; color: var(--brand-700); border-color: var(--rule); background: var(--mint-50);
+}
+.qt-app .ai-facts { margin-top: 4px; }
+.qt-app .ai-facts p { color: var(--sub); }
+
 }

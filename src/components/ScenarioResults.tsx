@@ -1,8 +1,8 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import type { SocialNeeds } from '../lib/social';
-import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
-import { formatSchoolBalance, getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
+import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type MeasureId, type Network, type RankedDistrict, type Risk } from '../lib/calc';
+import { formatNumber, formatSchoolBalance, getDictionary, localeFor, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
 import ScenarioShare from './ScenarioShare';
 
@@ -15,11 +15,38 @@ export function DataNotice({ d }: { d: Dictionary }) {
 }
 
 export function forecastNote(lang: Lang) {
-  const percent = new Intl.NumberFormat(lang, { style: 'percent' });
+  const percent = formatNumber(lang, { style: 'percent' });
   return networks.reduce((note, network) =>
     note.replace(`{${network}}`, percent.format(annualGrowth[network])),
     getDictionary(lang).results.forecastNote,
   );
+}
+
+export function forecastFormatters(lang: Lang) {
+  const d = getDictionary(lang);
+  const integer = numberFormatter(lang, 0);
+  const plurals = new Intl.PluralRules(localeFor(lang));
+  function formatDuration(years: number) {
+    const category = plurals.select(years);
+    const form = category === 'one' || category === 'few' ? category : 'other';
+    return d.results.forecastYearCount[form].replace('{n}', integer.format(years));
+  }
+  function formatYear(year: number | null) {
+    if (year === null) return d.results.forecastBeyond.replace('{n}', integer.format(forecastHorizon));
+    if (year === 0) return d.results.forecastNow;
+    return d.results.forecastInYears.replace('{duration}', formatDuration(year));
+  }
+  return { formatDuration, formatYear };
+}
+
+/** Capacity measures read "300 veh/h"; savings measures say they apply to the new objects' demand only. */
+export function measureQuantity(lang: Lang, measureId: MeasureId, amount: number) {
+  const d = getDictionary(lang);
+  const definition = measureCatalog[measureId];
+  const value = formatNumber(lang, { maximumFractionDigits: 3 }).format(amount);
+  return definition.effect === 'capacity'
+    ? value + ' ' + d.units[definition.network]
+    : d.ai.percentOfNewDemand.replace('{n}', value);
 }
 
 function earlierOverload(forecast: CriticalYearsForecast, limiting: Network, formatDuration: (years: number) => string, d: Dictionary) {
@@ -35,7 +62,7 @@ function earlierOverload(forecast: CriticalYearsForecast, limiting: Network, for
 
 export function MeasureEstimate({ estimate, lang }: { estimate: AnalysisResponse['measureEstimate']; lang: Lang }) {
   const labels = getDictionary(lang).ai.estimate;
-  const cost = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(estimate.costMillionKzt);
+  const cost = formatNumber(lang, { maximumFractionDigits: 2 }).format(estimate.costMillionKzt);
   return <div className="measure-estimate">
     <strong>{labels.heading}</strong>
     <dl>
@@ -56,7 +83,6 @@ function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; l
   }, []);
   const d = getDictionary(lang);
   const labels = d.ai.steps;
-  const amounts = new Intl.NumberFormat(lang, { maximumFractionDigits: 3 });
   const percent = numberFormatter(lang);
   const integer = numberFormatter(lang, 0);
   const { bottlenecks } = analysis.report;
@@ -88,10 +114,8 @@ function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; l
             <strong>{hasHistory && <>{d.ai.round.replace('{n}', integer.format(index + 1))} · </>}
               {round.measures.length ? d.ai.measures : labels.noMeasures}</strong>
             {round.measures.length > 0 && <ul>{round.measures.map(item => {
-              const definition = measureCatalog[item.measureId];
-              const unit = definition.effect === 'capacity' ? d.units[definition.network] : d.common.percent;
               return <li key={item.measureId}>
-                <b>{d.measureNames[item.measureId]} · {amounts.format(item.amount)} {unit}</b>
+                <b>{d.measureNames[item.measureId]} · {measureQuantity(lang, item.measureId, item.amount)}</b>
                 <p>{item.reason}</p>
               </li>;
             })}</ul>}
@@ -153,18 +177,14 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
   const limiting = ranked.find(item => item.districtId === district)?.network;
   const bestDistrict = ranked[0].districtId;
   const forecast = forecastCriticalYears(loads);
-  const plurals = new Intl.PluralRules(lang);
-  function formatDuration(years: number) {
-    const category = plurals.select(years);
-    const form = category === 'one' || category === 'few' ? category : 'other';
-    return d.results.forecastYearCount[form].replace('{n}', integer.format(years));
-  }
-  function formatYear(year: number | null) {
-    if (year === null) return d.results.forecastBeyond.replace('{n}', integer.format(forecastHorizon));
-    if (year === 0) return d.results.forecastNow;
-    return d.results.forecastInYears.replace('{duration}', formatDuration(year));
-  }
+  const { formatDuration, formatYear } = forecastFormatters(lang);
   const earlier = limiting && earlierOverload(forecast, limiting, formatDuration, d);
+  // "Where to build" comes from the calculated ranking, never from model prose.
+  const best = ranked[0];
+  const locationText = (bestDistrict === district ? d.ai.bestLocationCurrent : d.ai.bestLocation)
+    .replace('{district}', d.districts[best.districtId])
+    .replace('{load}', pct(best.maxLoad))
+    .replace('{risk}', d.risks[best.risk].toLocaleLowerCase(localeFor(lang)));
   return <>
     <div className="qt-panel results-panel">
       {limiting && <div className="impact-highlight">
@@ -238,12 +258,22 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
         <div className="panel-line"><span className="square-icon ai-icon"><Icon name="spark" size={19}/></span><h3 id="ai-heading">{d.ai.heading}</h3></div>
         {aiStatus === 'loading' && <p className="ai-status" role="status"><span className="spinner"/>{d.ai.loading}</p>}
         {aiStatus === 'error' && <div className="ai-status" role="status"><Icon name="info"/><span>{d.ai.unavailable}</span></div>}
+        {report && limiting && <p className="ai-calculator">
+          <span className="data-notice step-actor">{d.ai.steps.calculator}</span>
+          <span className="network-inline"><Icon name={limiting}/>{d.networks[limiting]}</span>
+          <b>{pct(loads[limiting].before)} → {pct(loads[limiting].after)}</b>
+          <RiskLabel d={d} risk={loads[limiting].risk}/>
+        </p>}
         {report && <div className="ai-prose">
           <p>{report.report.summary}</p>
           <RecommendationSteps analysis={report} lang={lang}/>
-          <h4>{d.ai.location}</h4><p>{report.report.locationAdvice}</p><h4>{d.ai.limitations}</h4><p>{report.report.limitations}</p>
-          <dl className="ai-metadata"><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
+          <dl className="ai-metadata"><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(localeFor(lang),{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
         </div>}
+        <div className="ai-prose ai-facts">
+          <h4>{d.ai.location}</h4>
+          <p className="ai-location"><span className="data-notice step-actor">{d.ai.steps.calculator}</span>{locationText}</p>
+          <h4>{d.ai.limitations}</h4><p>{d.ai.limitationsText}</p>
+        </div>
         {aiStatus !== 'loading' && <button className="qt-secondary regen" type="button" onClick={regenerate}><Icon name="retry" size={16}/>{d.ai.regenerate}</button>}
       </section>
     </div>
