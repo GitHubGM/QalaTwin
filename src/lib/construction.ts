@@ -83,14 +83,18 @@ function mix(from: string, to: string, t: number) {
  * @param origin longitude and latitude of the plot's south-west corner
  * @param progress 0 = empty plot, 1 = finished building
  * @param finalColor colour of the finished building (the district's risk colour)
+ * @param turned rotate the plot 90° clockwise about its south-west corner, so it is `depth` wide and `width` deep
  */
 export function constructionParts(
-  type: ObjectType, floors: number, origin: readonly [number, number], progress: number, finalColor: string,
+  type: ObjectType, floors: number, origin: readonly [number, number], progress: number, finalColor: string, turned = false,
 ): PartFeature[] {
   const [lon0, lat0] = origin;
   const metresPerLat = 111_320;
   const metresPerLon = metresPerLat * Math.cos(lat0 * Math.PI / 180);
-  const point = (x: number, y: number) => [lon0 + x / metresPerLon, lat0 + y / metresPerLat];
+  const layout = layoutFor(type);
+  const at = (x: number, y: number) => [lon0 + x / metresPerLon, lat0 + y / metresPerLat];
+  // A quarter turn keeps ring orientation, so outer rings and the fence's hole stay valid.
+  const point = turned ? (x: number, y: number) => at(y, layout.size[0] - x) : at;
   const polygon = ({ x, y, w, d }: Rect) => [[point(x, y), point(x + w, y), point(x + w, y + d), point(x, y + d), point(x, y)]];
   const features: PartFeature[] = [];
   const add = (part: ConstructionPart, rings: number[][][], base: number, height: number, color: string) => {
@@ -98,7 +102,6 @@ export function constructionParts(
   };
 
   const p = clamp(progress);
-  const layout = layoutFor(type);
   const total = floors * storeyHeight;
 
   if (p >= 1) {

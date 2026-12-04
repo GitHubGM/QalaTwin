@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDictionary } from '../i18n';
 import { calculate, getDistrict, networks, projectDistrict, type DistrictId, type PlannedObject, type Risk } from '../lib/calc';
 import { districtLocations } from '../lib/locations';
-import { constructionParts, durationsMs, layoutFor, type PartFeature } from '../lib/construction';
+import { planSites, siteFocus } from '../lib/build-sites';
+import { constructionParts, durationsMs, type PartFeature } from '../lib/construction';
 import type { PlansByDistrict } from '../lib/network-layers';
 import { Attribution, MarkerLayer, MapControls, markers, type MapProps } from './MapShared';
 import './map.css';
@@ -97,8 +98,24 @@ function darken(map: MapInstance) {
 const objectKey = (id: DistrictId, index: number, object: PlannedObject) =>
   `${id}:${index}:${object.type}:${object.floors}`;
 
+const metresPerLat = 111_320;
+const metresPerLon = (lat: number) => metresPerLat * Math.cos(lat * Math.PI / 180);
+
+/** Camera target that keeps a district point and its planned buildings in view. */
+function districtCamera(id: DistrictId, plans: PlansByDistrict) {
+  const [lat, lng] = districtLocations[id].coordinates;
+  const objects = plans[id];
+  if (!objects?.length) return { center: [lng, lat] as [number, number], zoom: districtZoom };
+  const focus = siteFocus(planSites(id, objects));
+  return {
+    center: [lng + focus.x / metresPerLon(lat), lat + focus.y / metresPerLat] as [number, number],
+    // About 220 m around the centre fits at the district zoom; zoom out for buildings further away.
+    zoom: districtZoom - Math.max(0, Math.log2(focus.radius / 220)),
+  };
+}
+
 /**
- * Planned objects east of each district point, coloured by that district's risk once finished.
+ * Planned objects on free plots near each district point (src/lib/build-sites.ts), coloured by that district's risk once finished.
  * `progressOf` gives construction progress (0–1) per object; the animation lives in src/lib/construction.ts.
  */
 function planBuildings(plans: PlansByDistrict, year: number, progressOf: (key: string, type: PlannedObject['type']) => number) {
@@ -109,14 +126,12 @@ function planBuildings(plans: PlansByDistrict, year: number, progressOf: (key: s
     const risk = networks.reduce<Risk>((worst, n) =>
       loads[n].risk === 'critical' || (loads[n].risk === 'high' && worst === 'normal') ? loads[n].risk : worst, 'normal');
     const [lat, lon] = districtLocations[id].coordinates;
-    const metresPerLat = 111_320;
-    const metresPerLon = metresPerLat * Math.cos(lat * Math.PI / 180);
-    let offset = 70;
+    const sites = planSites(id, objects);
     objects.forEach((object, index) => {
-      const [width, depth] = layoutFor(object.type).size;
-      const origin = [lon + offset / metresPerLon, lat - depth / 2 / metresPerLat] as const;
-      offset += width + 25;
-      features.push(...constructionParts(object.type, object.floors, origin, progressOf(objectKey(id, index, object), object.type), riskColors[risk]));
+      const site = sites[index];
+      const origin = [lon + site.x / metresPerLon(lat), lat + site.y / metresPerLat] as const;
+      features.push(...constructionParts(object.type, object.floors, origin,
+        progressOf(objectKey(id, index, object), object.type), riskColors[risk], site.turned));
     });
   }
   return { type: 'FeatureCollection', features };
@@ -188,7 +203,7 @@ export default function CityView3D(props: MapProps & { onExit?: () => void; dark
           paint: { ...extrusion, 'fill-extrusion-opacity': 0.92 } });
         // Open on the selected district when it has a plan, so the new building is in view; otherwise the whole city.
         if (plans[selected]?.length) {
-          instance.jumpTo({ center: [lng, lat], zoom: districtZoom, pitch: 60, bearing: -28 });
+          instance.jumpTo({ ...districtCamera(selected, plans), pitch: 60, bearing: -28 });
         } else fitCity(false);
         setState('ready');
         refresh();
@@ -243,8 +258,10 @@ export default function CityView3D(props: MapProps & { onExit?: () => void; dark
   useEffect(() => {
     if (state !== 'ready' || firstSelection.current === selected) return;
     firstSelection.current = selected;
-    const [lat, lng] = districtLocations[selected].coordinates;
-    map.current?.easeTo({ center: [lng, lat], zoom: Math.max(map.current.getZoom(), districtZoom - 0.6), pitch: 60, duration: 1200 });
+    const camera = districtCamera(selected, plans);
+    map.current?.easeTo({ center: camera.center, zoom: Math.max(map.current.getZoom(), camera.zoom - 0.6), pitch: 60, duration: 1200 });
+    // Only a new selection moves the camera; plan changes alone do not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, state]);
 
   useEffect(() => {
