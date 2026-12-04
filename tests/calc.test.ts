@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyMeasures, calculate, demandForObject, districts, districtIds, getDistrict, headroom,
+  applyMeasures, calculate, demandForObject, districts, districtIds, estimateMeasures, getDistrict, headroom,
   networks, rankDistricts, riskLevel, validateObject,
 } from "../src/lib/calc.ts";
 import type { PlannedObject } from "../src/lib/calc.ts";
@@ -127,6 +127,16 @@ test("each measure is bounded and applied once, and savings affect only the plan
   assert.equal(district.transport.capacity, 2400);
   const overloaded = applyMeasures(district, [{ ...housing, people: 10000 }], [{ measureId: "road_capacity", amount: 100 }]);
   assert.equal(overloaded.loads.transport.risk, "critical");
+});
+
+test("synthetic estimates sum verified costs and take the longest parallel lead time", () => {
+  const { measures } = applyMeasures(getDistrict("merey"), [housing], [
+    { measureId: "water_main", amount: 50 },
+    { measureId: "energy_efficiency", amount: 8.5 },
+  ]);
+  // The water main is clamped to 200 units. 200 × 0.15 + 8.5 × 1.5 = 42.75 million KZT.
+  assert.deepEqual(estimateMeasures(measures), { costMillionKzt: 42.75, leadMonths: 6 });
+  assert.deepEqual(estimateMeasures([]), { costMillionKzt: 0, leadMonths: 0 });
 });
 
 test("inputs require supported types and in-range whole numbers", () => {

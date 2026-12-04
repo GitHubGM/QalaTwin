@@ -11,6 +11,18 @@ export function DataNotice({ d }: { d: Dictionary }) {
   return <span className="data-notice"><Icon name="info" size={15} />{d.common.dataNotice}</span>;
 }
 
+export function MeasureEstimate({ estimate, lang }: { estimate: AnalysisResponse['measureEstimate']; lang: Lang }) {
+  const labels = getDictionary(lang).ai.estimate;
+  const cost = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format(estimate.costMillionKzt);
+  return <div className="measure-estimate">
+    <strong>{labels.heading}</strong>
+    <dl>
+      <div><dt>{labels.cost}</dt><dd>{cost} {labels.millionKzt}</dd></div>
+      <div><dt>{labels.lead}</dt><dd>{numberFormatter(lang, 0).format(estimate.leadMonths)} {labels.months}</dd></div>
+    </dl>
+  </div>;
+}
+
 type ResultsProps = {
   loads: Loads;
   lang: Lang;
@@ -72,8 +84,27 @@ export default function ScenarioResults({ loads, lang, district, ranked, remaini
             const unit = definition.effect === 'capacity' ? d.units[definition.network] : d.common.percent;
             return <li key={item.measureId}><b>{d.measureNames[item.measureId]} · {new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(item.amount)} {unit}</b><p>{item.reason}</p></li>;
           })}</ul></>}
+          {report.measureEstimate && <MeasureEstimate estimate={report.measureEstimate} lang={lang}/>}
+          {report.rounds?.length > 0 && <>
+            <h4 id="verified-rounds-heading">{d.ai.peakAfterMeasures}</h4>
+            <ol className="verified-rounds" role="list" aria-labelledby="verified-rounds-heading">
+              {report.rounds.map((round, index) => {
+                const peak = networks.reduce((highest, network) =>
+                  round.afterMeasures[network].load > round.afterMeasures[highest].load ? network : highest
+                );
+                return <li key={index}>
+                  {index > 0 && <Icon name="arrow" size={15}/>}
+                  <div>
+                    <span>{d.ai.round.replace('{n}', numberFormatter(lang, 0).format(index + 1))}</span>
+                    <strong className={'risk-' + round.afterMeasures[peak].risk}>{pct(round.afterMeasures[peak].load)}</strong>
+                    <small>{d.networks[peak]}</small>
+                  </div>
+                </li>;
+              })}
+            </ol>
+          </>}
           <h4>{d.ai.location}</h4><p>{report.report.locationAdvice}</p><h4>{d.ai.limitations}</h4><p>{report.report.limitations}</p>
-          <dl className="ai-metadata"><div><dt>{d.ai.model}</dt><dd>{report.model}</dd></div><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
+          <dl className="ai-metadata"><div><dt>{d.ai.model}</dt><dd>{report.model} · {d.ai.providers[report.provider]}</dd></div><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
         </div>}
         {aiStatus !== 'loading' && <button className="qt-secondary regen" type="button" onClick={regenerate}><Icon name="retry" size={16}/>{d.ai.regenerate}</button>}
       </section>

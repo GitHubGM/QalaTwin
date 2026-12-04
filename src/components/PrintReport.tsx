@@ -2,7 +2,7 @@ import { getDictionary, numberFormatter, type Lang } from "../i18n";
 import { networks, objectTypes, type DistrictId, type Loads, type PlannedObject, type RankedDistrict } from "../lib/calc";
 import type { AnalysisResponse } from "../lib/ai-analysis";
 import { BrandMark } from "./Icons";
-import { DataNotice } from "./ScenarioResults";
+import { DataNotice, MeasureEstimate } from "./ScenarioResults";
 
 interface PrintReportProps {
   lang: Lang;
@@ -74,7 +74,8 @@ export default function PrintReport({
         <>
           <h2>{d.ai.heading}</h2>
           <p className="print-summary">{analysis.report.summary}</p>
-          <p>{d.ai.model} · {analysis.model} · {new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(analysis.generatedAt))}</p>
+          {analysis.measureEstimate && <MeasureEstimate estimate={analysis.measureEstimate} lang={lang}/>}
+          <p>{d.ai.model} · {analysis.model} · {d.ai.providers[analysis.provider]} · {new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(analysis.generatedAt))}</p>
         </>
       ) : objects.length > 0 && <p>{analysisFailed ? d.ai.unavailable : d.ai.loading}</p>}
       <p>{d.method.assumptions}</p>

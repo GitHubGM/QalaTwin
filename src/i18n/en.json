@@ -186,6 +186,19 @@
     "guide": "Before and after show the share of capacity used. Demand increase compares the extra demand with current use. Above 90% of capacity, a network is marked critical."
   },
   "ai": {
+    "estimate": {
+      "heading": "Measure estimates (synthetic data)",
+      "cost": "Total cost",
+      "lead": "Longest lead time",
+      "millionKzt": "million KZT",
+      "months": "mo."
+    },
+    "peakAfterMeasures": "Highest network load after measures",
+    "round": "Round {n}",
+    "providers": {
+      "local": "local",
+      "cloud": "cloud"
+    },
     "heading": "AI recommendation",
     "generate": "Analyze plan",
     "regenerate": "Regenerate",

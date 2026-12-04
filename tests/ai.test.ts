@@ -2,6 +2,39 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { POST as analyze } from "../src/app/api/analysis/route.ts";
 import { POST as parse } from "../src/app/api/parse/route.ts";
+import type { AnalysisResponse } from "../src/lib/ai-analysis.ts";
+
+const localBase = "http://ollama.test:11434";
+const cloudEnv = {
+  AI_FALLBACK_BASE_URL: "https://cloud.test/v1/",
+  AI_FALLBACK_API_KEY: "test-only-cloud-key",
+  AI_FALLBACK_MODEL: "cloud-alias",
+};
+const localEndpoint = localBase + "/api/chat";
+const cloudEndpoint = "https://cloud.test/v1/chat/completions";
+
+const originalEnvironment = new Map<string, string | undefined>();
+test.beforeEach(() => {
+  const environment = {
+    OLLAMA_BASE_URL: localBase,
+    OLLAMA_MODEL: "local-alias",
+    OLLAMA_API_KEY: "test-only-local-key",
+    AI_FALLBACK_BASE_URL: "",
+    AI_FALLBACK_API_KEY: "",
+    AI_FALLBACK_MODEL: "",
+  };
+  for (const [key, value] of Object.entries(environment)) {
+    originalEnvironment.set(key, process.env[key]);
+    process.env[key] = value;
+  }
+});
+test.afterEach(() => {
+  for (const [key, original] of originalEnvironment) {
+    if (original === undefined) delete process.env[key];
+    else process.env[key] = original;
+  }
+  originalEnvironment.clear();
+});
 
 function request(body: unknown) {
   return new Request("http://localhost/api", {
@@ -12,6 +45,21 @@ function request(body: unknown) {
 }
 
 const plan = { districtId: "merey", objects: [{ type: "residential", floors: 12, people: 1200 }], lang: "kk" };
+
+function report(waterSeverity: "critical" | "normal" = "critical") {
+  const text = "Талдау.";
+  return {
+    summary: text, locationAdvice: text, limitations: text,
+    bottlenecks: [{ network: "water", severity: waterSeverity, explanation: text }],
+    measures: [{ measureId: "water_main", amount: 99999, reason: text }],
+  };
+}
+
+function waterReport(measureId: "water_main" | "water_saving", amount: number, model = "test") {
+  const output = report();
+  output.measures = [{ measureId, amount, reason: output.summary }];
+  return Response.json({ done: true, model, message: { content: JSON.stringify(output) } });
+}
 
 test("analysis accepts scenario inputs only and rejects forged calculations", async () => {
   for (const invalid of [
@@ -28,7 +76,11 @@ test("analysis accepts scenario inputs only and rejects forged calculations", as
 });
 
 test("both routes report an outage without inventing a report or form values", async t => {
-  t.mock.method(globalThis, "fetch", async () => { throw new Error("Unreachable"); });
+  const endpoints: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
+    endpoints.push(String(url));
+    throw new Error("Unreachable");
+  });
   const reports = [
     await analyze(request(plan)),
     await parse(request({ lang: "en", text: "A home for 20 people" })),
@@ -37,6 +89,7 @@ test("both routes report an outage without inventing a report or form values", a
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { error: "ai_unavailable" });
   }
+  assert.deepEqual([...new Set(endpoints)], [localEndpoint]);
 });
 
 test("parser rejects empty input and accepts missing fields in a provider response", async t => {
@@ -90,4 +143,214 @@ test("analysis corrects inconsistent risk and recomputes the effect of a clamped
   assert.equal(result.afterMeasures.water.risk, "normal");
   assert.equal(result.afterMeasures.water.load.toFixed(1), "63.6");
   assert.equal(result.model, "test");
+});
+
+test("a connection failure switches directly to the cloud, which must pass the same report checks", async t => {
+  Object.assign(process.env, cloudEnv);
+  const endpoints: string[] = [];
+  const bodies: string[] = [];
+  const headers: Headers[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    endpoints.push(String(url));
+    bodies.push(String(init?.body));
+    headers.push(new Headers(init?.headers));
+    if (String(url) === localEndpoint) throw new TypeError("Connection refused");
+    const content = JSON.stringify(report(endpoints.length === 2 ? "normal" : "critical"));
+    return Response.json({ model: "cloud-actual", choices: [{ finish_reason: "stop", message: { content } }] });
+  });
+
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 200);
+  assert.deepEqual(endpoints, [localEndpoint, cloudEndpoint, cloudEndpoint]);
+  const [local, cloud, corrected] = bodies.map(body => JSON.parse(body));
+  assert.equal(local.options.num_predict, 2048);
+  assert.equal(headers[0].get("authorization"), "Bearer test-only-local-key");
+  assert.equal(headers[1].get("authorization"), "Bearer test-only-cloud-key");
+  assert.deepEqual(cloud.messages, local.messages);
+  assert.deepEqual(cloud.response_format, { type: "json_object" });
+  assert.equal(cloud.temperature, 0);
+  assert.equal(cloud.max_tokens, 2048);
+  assert.equal(cloud.model, cloudEnv.AI_FALLBACK_MODEL);
+  assert.match(JSON.stringify(corrected.messages), /severity/i);
+  assert.notDeepEqual(corrected.messages, cloud.messages);
+  const result = await res.json();
+  assert.equal(result.provider, "cloud");
+  assert.equal(result.model, "cloud-actual");
+  assert.equal(result.report.measures[0].amount, 1500);
+  assert.equal(result.afterMeasures.water.risk, "normal");
+});
+
+test("an Ollama length stop triggers a concise retry even when the partial JSON happens to validate", async t => {
+  Object.assign(process.env, cloudEnv);
+  const endpoints: string[] = [];
+  const prompts: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    endpoints.push(String(url));
+    const body = JSON.parse(String(init?.body));
+    prompts.push(body.messages.map((message: { content: string }) => message.content).join("\n"));
+    return Response.json({
+      done: true, done_reason: prompts.length === 1 ? "length" : "stop", model: "local-actual",
+      message: { content: JSON.stringify(report()) },
+    });
+  });
+
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 200);
+  assert.deepEqual(endpoints, [localEndpoint, localEndpoint]);
+  assert.notEqual(prompts[0], prompts[1]);
+  assert.match(prompts[1], /cut off|truncat/i);
+  assert.match(prompts[1], /short sentences/i);
+  const result = await res.json();
+  assert.equal(result.provider, "local");
+  assert.equal(result.model, "local-actual");
+});
+
+test("repeated cloud truncation after a local outage returns only ai_unavailable", async t => {
+  Object.assign(process.env, cloudEnv);
+  const endpoints: string[] = [];
+  const prompts: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    endpoints.push(String(url));
+    if (String(url) === localEndpoint) throw new TypeError("Connection refused");
+    prompts.push(JSON.parse(String(init?.body)).messages[0].content);
+    return Response.json({
+      model: "cloud-actual", choices: [{ finish_reason: "length", message: { content: JSON.stringify(report()) } }],
+    });
+  });
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: "ai_unavailable" });
+  assert.deepEqual(endpoints, [localEndpoint, cloudEndpoint, cloudEndpoint]);
+  assert.notEqual(prompts[0], prompts[1]);
+  assert.match(prompts[1], /cut off|truncat/i);
+});
+
+test("loss of both connections returns the outage contract after trying the configured fallback", async t => {
+  Object.assign(process.env, cloudEnv);
+  const endpoints: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
+    endpoints.push(String(url));
+    throw new TypeError("Connection refused");
+  });
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: "ai_unavailable" });
+  assert.equal(endpoints[0], localEndpoint);
+  const fallbackAttempts = endpoints.slice(1);
+  assert.ok(fallbackAttempts.length >= 1 && fallbackAttempts.length <= 2);
+  assert.ok(fallbackAttempts.every(url => url === cloudEndpoint));
+});
+
+test("each fallback setting is required before any request can reach the cloud", async t => {
+  const endpoints: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL) => {
+    endpoints.push(String(url));
+    throw new TypeError("Connection refused");
+  });
+  for (const key of Object.keys(cloudEnv)) {
+    Object.assign(process.env, cloudEnv);
+    process.env[key] = "";
+    endpoints.length = 0;
+    const res = await analyze(request(plan));
+    assert.equal(res.status, 503);
+    assert.deepEqual(await res.json(), { error: "ai_unavailable" });
+    assert.deepEqual([...new Set(endpoints)], [localEndpoint], key);
+  }
+});
+
+test("a verified load of exactly 90 percent ends the analysis after the first round", async t => {
+  const provider = t.mock.method(globalThis, "fetch", async () => waterReport("water_main", 300));
+  const largerPlan = { ...plan, objects: [{ ...plan.objects[0], people: 2000 }] };
+  const res = await analyze(request(largerPlan));
+  assert.equal(res.status, 200);
+  const result: AnalysisResponse = await res.json();
+  assert.equal(provider.mock.callCount(), 1);
+  assert.equal(result.rounds.length, 1);
+  assert.deepEqual(result.rounds[0].afterMeasures.water, { load: 90, risk: "high" });
+  assert.deepEqual(result.rounds[0].afterMeasures, result.afterMeasures);
+  assert.deepEqual(result.rounds[0].measures, result.report.measures);
+});
+
+test("refinement uses the verified round and replaces its measures before recalculating", async t => {
+  const inputs: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    inputs.push(JSON.parse(String(init?.body)).messages[1].content);
+    return inputs.length === 1
+      ? waterReport("water_saving", 99999, "initial")
+      : waterReport("water_main", 1, "refined");
+  });
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 200);
+  const result: AnalysisResponse = await res.json();
+  assert.equal(inputs.length, 2);
+  assert.equal(result.rounds.length, 2);
+  const [first, final] = result.rounds;
+  const refinement = JSON.parse(inputs[1]);
+  assert.equal(first.measures[0].amount, 20);
+  assert.deepEqual(first.afterMeasures.water, { load: 2942 * 100 / 3200, risk: "critical" });
+  assert.deepEqual(refinement.previousRound, first);
+  assert.equal(refinement.measureCatalog.water_main.min, 200);
+  assert.equal(refinement.measureCatalog.water_main.max, 1500);
+  assert.deepEqual(refinement.loads, JSON.parse(inputs[0]).loads);
+  assert.deepEqual(refinement.loadsAtCatalogLimits.water, { load: 2942 * 100 / 4700, risk: "normal" });
+  assert.equal(final.measures.length, 1);
+  assert.equal(final.measures[0].measureId, "water_main");
+  assert.equal(final.measures[0].amount, 200);
+  assert.deepEqual(final.afterMeasures.water, { load: 2990 * 100 / 3400, risk: "high" });
+  assert.deepEqual(result.afterMeasures, final.afterMeasures);
+  assert.deepEqual(result.report.measures, final.measures);
+  assert.deepEqual(result.measureEstimate, { costMillionKzt: 30, leadMonths: 6 });
+  assert.equal(result.model, "refined");
+});
+
+test("critical water load remains visible after the two-refinement limit", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => waterReport("water_saving", ++calls * 5));
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 200);
+  const result: AnalysisResponse = await res.json();
+  assert.equal(calls, 3);
+  assert.equal(result.rounds.length, 3);
+  for (const [index, round] of result.rounds.entries()) {
+    const percent = (index + 1) * 5;
+    assert.equal(round.measures[0].amount, percent);
+    const expected = (2750 + 240 * (100 - percent) / 100) * 100 / 3200;
+    assert.deepEqual(round.afterMeasures.water, { load: expected, risk: "critical" });
+  }
+  assert.deepEqual(result.report.measures, result.rounds[2].measures);
+  assert.deepEqual(result.afterMeasures, result.rounds[2].afterMeasures);
+});
+
+test("a first report taking sixty seconds returns its verified round without starting refinement", async t => {
+  let now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const provider = t.mock.method(globalThis, "fetch", async () => {
+    now += 60000;
+    return waterReport("water_saving", 5);
+  });
+  const res = await analyze(request(plan));
+  assert.equal(res.status, 200);
+  const result: AnalysisResponse = await res.json();
+  assert.equal(provider.mock.callCount(), 1);
+  assert.equal(result.rounds.length, 1);
+  assert.equal(result.afterMeasures.water.risk, "critical");
+});
+
+test("cancelling an in-flight refinement stops provider attempts", async t => {
+  const controller = new AbortController();
+  let calls = 0;
+  let refinementSignal: AbortSignal | null | undefined;
+  t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    if (++calls === 2) {
+      refinementSignal = init?.signal;
+      controller.abort();
+      throw controller.signal.reason;
+    }
+    return waterReport("water_saving", 5);
+  });
+  const res = await analyze(new Request(request(plan), { signal: controller.signal }));
+  assert.equal(calls, 2);
+  assert.equal(refinementSignal?.aborted, true);
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: "ai_unavailable" });
 });

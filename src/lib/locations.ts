@@ -1,4 +1,4 @@
-import type { DistrictId } from "./calc";
+import type { DistrictId } from "./calc.ts";
 
 // Representative points only. The circles on the map do not delineate official boundaries.
 export const districtLocations = {

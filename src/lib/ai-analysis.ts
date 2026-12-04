@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { getDictionary, languages } from "../i18n/index.ts";
 import {
-  applyMeasures, calculate, districtIds, getDistrict, measureCatalog, measureIds,
+  applyMeasures, calculate, districtIds, estimateMeasures, getDistrict, measureCatalog, measureIds,
   networks, objectTypes, rankDistricts, validateObject,
   type Loads, type Network, type Risk,
 } from "./calc.ts";
-import { generateJson } from "./ai-provider.ts";
+import { generateJson, type ModelProvider } from "./ai-provider.ts";
+
+const maxRounds = 3;
+const refinementWindowMs = 60_000;
 
 const writingInstructions = {
   kk: "Барлық түсіндірмені тек қазақ тілінде жазыңыз. Аудан және желі атауларын берілген сөздіктен алыңыз.",
@@ -40,12 +43,28 @@ const reportSchema = z.strictObject({
 });
 
 type Report = z.infer<typeof reportSchema>;
+export interface AnalysisRound {
+  measures: Report["measures"];
+  afterMeasures: Record<Network, { load: number; risk: Risk }>;
+}
+
 export interface AnalysisResponse {
   report: Report;
   model: string;
+  provider: ModelProvider;
   generatedAt: string;
   durationMs: number;
-  afterMeasures: Record<Network, { load: number; risk: Risk }>;
+  afterMeasures: AnalysisRound["afterMeasures"];
+  rounds: AnalysisRound[];
+  measureEstimate: ReturnType<typeof estimateMeasures>;
+}
+
+function summarizeLoads(loads: Loads): AnalysisRound["afterMeasures"] {
+  const result = {} as AnalysisRound["afterMeasures"];
+  for (const network of networks) {
+    result[network] = { load: loads[network].after, risk: loads[network].risk };
+  }
+  return result;
 }
 
 function checkReport(report: Report, loads: Loads, lang: keyof typeof writingInstructions) {
@@ -64,8 +83,10 @@ function checkReport(report: Report, loads: Loads, lang: keyof typeof writingIns
 }
 
 export async function analyzePlan(
-  input: z.infer<typeof analysisRequestSchema>, signal: AbortSignal,
+  input: z.infer<typeof analysisRequestSchema>, signal: AbortSignal, started = Date.now(),
 ): Promise<AnalysisResponse> {
+  const refinementDeadline = AbortSignal.timeout(Math.max(0, refinementWindowMs - (Date.now() - started)));
+  const refinementSignal = AbortSignal.any([signal, refinementDeadline]);
   const { districtId, lang, objects } = input;
   const district = getDistrict(districtId);
   const loads = calculate(district, objects);
@@ -74,29 +95,61 @@ export async function analyzePlan(
     "You explain Qyzylorda urban planning scenarios for public planners.",
     writingInstructions[lang],
     "Keep JSON keys, IDs and enums in English.",
-    "Only use supplied numbers and precomputed comparisons. Write compact plain sentences. Round displayed percentages to one decimal.",
+    "Only use supplied numbers and precomputed comparisons. Write each prose field in 1–2 short sentences. Round displayed percentages to one decimal.",
     "Identify every critical network and any material high-risk network, once each, using its exact post-plan risk. Never list a normal network as a bottleneck.",
     "Recommend catalog measures only where justified. Use each measure ID at most once and stay in its allowed range.",
+    "Prefer the lowest-cost set that brings every network to 90% or below. Catalog costPerUnit is synthetic, in million KZT per capacity unit or percentage point. The months field is an illustrative lead time. The calculator computes the final estimates.",
     "Explain each reason qualitatively. The calculator separately displays verified amounts and outcomes.",
     "If no measure is warranted return an empty measures array and explicitly explain why in the summary.",
     "Use the calculated ranking to explain the best location and its trade-off for this same plan.",
     "Identify the synthetic data and illustrative coefficients in limitations. Never claim these are measured values, engineering norms or development approvals.",
   ].join("\n");
-  const generated = await generateJson(reportSchema, instructions, {
+  const facts = {
     district, plannedObjects: objects, loads, ranking: rankDistricts(objects), measureCatalog,
     units: { transport: "veh/h", water: "m³/day", electricity: "MW" },
     riskThresholds: { highStartsAtPercent: 75, criticalStrictlyAbovePercent: 90 },
     glossary: { districts, networks: networkNames, types, risks, measureNames },
-  }, signal, report => checkReport(report, loads, lang));
+  };
+  const verifyReport = (report: Report) => checkReport(report, loads, lang);
+  function verifyRound(report: Report): AnalysisRound {
+    const verified = applyMeasures(district, objects, report.measures);
+    return { measures: verified.measures, afterMeasures: summarizeLoads(verified.loads) };
+  }
 
-  const verified = applyMeasures(district, objects, generated.value.measures);
-  const afterMeasures = {} as AnalysisResponse["afterMeasures"];
-  for (const network of networks) {
-    afterMeasures[network] = { load: verified.loads[network].after, risk: verified.loads[network].risk };
+  let generated = await generateJson(reportSchema, instructions, facts, signal, verifyReport);
+  let latest = verifyRound(generated.value);
+  const rounds = [latest];
+  const refineInstructions = [
+    instructions,
+    "The calculator found critical loads in the previous round. Replace the complete set of measures to bring every network to 90% or below.",
+    "Adjust amounts or include additional catalog measures. Keep effective measures in the replacement set. Bottlenecks still describe the original after-plan loads.",
+    "Only call the target unattainable if a load at the catalog limits exceeds 90%. Identify that network and explain the verified shortfall in the summary.",
+  ].join("\n");
+  const refinementExpired = () => refinementDeadline.aborted || Date.now() - started >= refinementWindowMs;
+  while (rounds.length < maxRounds && networks.some(n => latest.afterMeasures[n].risk === "critical")) {
+    signal.throwIfAborted();
+    if (refinementExpired()) break;
+    const maxMeasures = measureIds.map(measureId => ({ measureId, amount: measureCatalog[measureId].max }));
+    const loadsAtCatalogLimits = summarizeLoads(applyMeasures(district, objects, maxMeasures).loads);
+    try {
+      const revised = await generateJson(reportSchema, refineInstructions, {
+        ...facts, previousRound: latest, loadsAtCatalogLimits,
+      }, refinementSignal, verifyReport);
+      signal.throwIfAborted();
+      if (refinementExpired()) break;
+      latest = verifyRound(revised.value);
+      rounds.push(latest);
+      generated = revised;
+    } catch (error) {
+      signal.throwIfAborted();
+      if (refinementExpired()) break;
+      throw error;
+    }
   }
   return {
-    report: { ...generated.value, measures: verified.measures },
-    model: generated.model, generatedAt: generated.generatedAt, durationMs: generated.durationMs,
-    afterMeasures,
+    report: { ...generated.value, measures: latest.measures },
+    model: generated.model, provider: generated.provider, generatedAt: generated.generatedAt,
+    durationMs: Date.now() - started, afterMeasures: latest.afterMeasures, rounds,
+    measureEstimate: estimateMeasures(latest.measures),
   };
 }

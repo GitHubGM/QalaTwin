@@ -1,5 +1,9 @@
 # QalaTwin · Қызылорда
 
+**Қазақша.** QalaTwin — InnoFest Qyzylorda 2026 байқауының S-3 кейсіне арналған жоба. Картадан Қызылорданың 11 аумағының бірін таңдап, сол аумақтың құрылыс жоспарына тұрғын үй, мектеп немесе сауда орталығын қосыңыз. Жүйе жолдарға, су және электр желілеріне түсетін қосымша жүктемені есептейді. Жасанды интеллект жүктемені азайту шараларын ұсынады, ал калькулятор олардың әсерін тексереді. Көрсетілімде модельдік деректер қолданылады.
+
+**По-русски.** QalaTwin — проект для кейса S-3 конкурса InnoFest Qyzylorda 2026. Выберите один из 11 районов Кызылорды и добавьте жилой дом, школу или торговый центр. Карта покажет, как изменится нагрузка на дороги, водопровод и электросеть. ИИ предложит меры, а калькулятор проверит их эффект. Для демонстрации используются модельные данные.
+
 QalaTwin lets you ask what happens to a district's roads, water supply and electricity supply if you build there. Choose a planning area, add a residential complex, school or shopping center, and read the projected load next to the current load. Adding another building combines their demand. The ranking compares that same plan across all 11 planning areas.
 
 For a first run, try the worked example in Center. A 12-floor building with 1,200 residents raises transport load from 87.5% to 93.5% in the demonstration data. That crosses the 90% critical threshold. The ranking shows how the same building would affect other areas. The AI explains the bottleneck and can suggest measures whose effects the calculator verifies.
@@ -29,17 +33,31 @@ Each utility branch sums the demand and assumed capacities of the areas it suppl
 
 ## Run on the GPU server
 
-Use Node.js 22.14 or later, npm and a running local Ollama service. If using the release ZIP, extract it and enter its `QalaTwin` directory on the machine with the GPU. The archive includes the project's original Git history.
+Use Node.js 22.14 or later, npm, a running Ollama service and an installed local chat model. On the first deployment, clone the project from GitHub.
 
 ```sh
-npm install
-npm run setup:local
-npm test
-npm run build
-npm start -- --hostname 127.0.0.1 --port 3000
+mkdir -p ~/myproj
+cd ~/myproj
+git clone https://github.com/GitHubGM/QalaTwin.git
+cd QalaTwin
 ```
 
-Setup reads the actual installed model tags from Ollama. It selects an existing configured tag or a sole Qwen model, and asks you to pick when several are available. It generates a short Kazakh sentence, shows the result, and saves the tested model name in the ignored `.env.local`. You can also select an exact tag with `npm run setup:local -- <installed-tag>`. List installed models with `ollama list`. A stock installation listens on `http://127.0.0.1:11434`. Custom installations can set `OLLAMA_BASE_URL` and, when required by their reverse proxy, `OLLAMA_API_KEY`. See [.env.example](.env.example).
+For an existing checkout, update it with `cd ~/myproj/QalaTwin && git pull --ff-only`. Then install the locked packages, test the installed GPU model and build the application.
+
+```sh
+npm ci && npm run setup:local && npm run build
+```
+
+Setup discovers the installed model tags, tests a short response in Kazakh and saves the selected tag in the server's ignored `.env.local`. You can also specify an installed tag with `npm run setup:local -- <installed-tag>`. The default Ollama address is `http://127.0.0.1:11434`. Custom installations can set `OLLAMA_BASE_URL` and, when required by their reverse proxy, `OLLAMA_API_KEY`. See [.env.example](.env.example).
+
+With PM2 installed, start the first build as the service user and save its process list.
+
+```sh
+pm2 start npm --name qalatwin -- start -- --hostname 127.0.0.1 --port 3000
+pm2 save
+```
+
+After a successful update build, run `pm2 restart qalatwin --update-env`. These commands assume the PM2 process is named `qalatwin`. For an existing systemd installation, restart its configured unit instead, for example `sudo systemctl restart qalatwin.service` for a unit with that name.
 
 Point the server's public HTTPS reverse proxy at `127.0.0.1:3000` and keep Ollama on its local interface. If you use Caddy, the site block below takes your own hostname in the first line. Point that hostname's DNS record at the server. Run the Next.js process under your existing service manager for a persistent deployment.
 
@@ -50,6 +68,18 @@ YOUR_PUBLIC_HOSTNAME {
 ```
 
 Open the public URL from a phone or private window. Run the housing example, switch languages with the report open, and verify the model tag under the newly generated report. If the public address changes, run `npm run release:url -- <new-public-URL>` to update this README and its QR code. The entry point for local development is `npm run dev`.
+
+### Optional cloud fallback
+
+Ollama handles requests first. To enable a second provider, set all three values in the server's `.env.local` and restart the app. Replace the placeholders with a provider key and a model ID available to that key that supports JSON object output. Leaving any value empty disables cloud calls.
+
+```dotenv
+AI_FALLBACK_BASE_URL=https://api.groq.com/openai/v1
+AI_FALLBACK_API_KEY=<server-side-provider-key>
+AI_FALLBACK_MODEL=<enabled-model-id>
+```
+
+For Gemini, use `https://generativelanguage.googleapis.com/v1beta/openai` as the base URL and supply the corresponding Gemini key and model. When fallback runs, the cloud provider receives the same scenario or building description and instructions as Ollama. The server appends `/chat/completions` and validates the cloud response with the same checks as the local response. [Groq documentation](https://console.groq.com/docs/openai) · [Gemini documentation](https://ai.google.dev/gemini-api/docs/openai)
 
 ## What the numbers mean
 
@@ -70,15 +100,19 @@ For a 12-floor residential complex with 1,200 residents, the calculated increase
 
 ## Architecture and AI
 
-The Next.js App Router serves a TypeScript and Tailwind CSS interface. A standard installation uses React Leaflet and OpenStreetMap tiles. A build without the map packages uses a small Web Mercator tile viewer with the same district controls. If the tile service cannot be reached, the markers and planner still work. Map attribution is visible in both viewers.
+The Next.js App Router serves a TypeScript and Tailwind CSS interface. A clean installation uses React Leaflet with OpenStreetMap street tiles. The production build prints the selected map engine. District markers, schematic networks and planning controls also work when street tiles are unavailable.
 
 Each circle marks a representative point from OpenStreetMap or a published local map. The coordinates, landmark names and source links are recorded in [src/lib/locations.ts](src/lib/locations.ts).
 
 Kazakh is the default. The interface, district labels, validation, methodology and print report are available in Kazakh, Russian and English. The URL parameters `?lang=kk`, `?lang=ru` and `?lang=en` take precedence over the saved language.
 
-The browser sends the district ID, planned objects and language to `POST /api/analysis`. The server validates the inputs with Zod and independently recalculates district loads and the ranking. It submits these values, a translated glossary and the allowed measures to the installed Ollama model through `POST /api/chat` with a JSON schema. The report shows the actual model name, generation time and verified after-measure loads.
+The browser sends the district ID, planned objects and language to `POST /api/analysis`. The server validates these inputs with a strict Zod schema, recalculates district loads and rankings, and supplies those figures and the measure catalog to the model. Screen and print reports identify the model and provider that produced the final report.
 
-The model can propose road or utility capacity increases and reductions in new demand. The calculator clamps the proposed amounts and recomputes the results. Critical loads that remain after the measures stay visible. An unavailable or invalid model response is retried once, with a 30-second timeout per attempt. When both attempts fail, the calculated results and ranking remain usable. The form also accepts a natural-language description through `POST /api/parse`. The user reviews the extracted fields before adding the object.
+For each round, the calculator clamps proposed measures to their catalog limits and applies the full set to the original plan. If any network still exceeds 90%, the model receives the verified loads, its clamped measures and the catalog limits. It can revise its proposal up to twice after the first round. Refinement ends as soon as all loads are at or below 90% or its 60-second budget from the start of the request expires. The AI panel shows the highest load in each verified round. The final report uses the last completed round and displays any remaining critical loads.
+
+The model is asked to prefer the lowest-cost set that brings all loads to 90% or below. The screen and print report show **synthetic cost and lead-time estimates** for the final verified measures. Each catalog rate is in million KZT per unit of added capacity (veh/h, m³/day or MW) or per percentage point of new demand saved. The calculator sums each clamped amount multiplied by its rate. It uses the longest individual lead time in months, assuming work can proceed in parallel. For example, adding 200 m³/day of water capacity at 0.15 million KZT per unit gives an illustrative cost of 30 million KZT and a lead time of six months.
+
+A model call allows up to two local attempts. Invalid or truncated output triggers a correction. With cloud fallback enabled, a local connection error or timeout switches directly to the cloud, which gets up to two attempts. Each attempt has a 30-second timeout within a 95-second request deadline. If all attempts fail, both AI endpoints return HTTP 503 with `{"error":"ai_unavailable"}`. The dashboard reports the outage and the calculated results and ranking remain available. The form uses `POST /api/parse` to extract building details from a description for the user to review.
 
 Plans are held in the browser tab for the current session. Refreshing clears them. Language preference is saved on the device. Ollama configuration is server-side. Local model documentation is available in the [Ollama API reference](https://docs.ollama.com/api/chat) and [structured output guide](https://docs.ollama.com/capabilities/structured-outputs).
 
@@ -88,7 +122,13 @@ Plans are held in the browser tab for the current session. Refreshing clears the
 
 The next step toward operational planning is to agree on measured district demand and rated capacities with local utilities, validate coefficients against applicable engineering standards, and replace demonstration areas with approved boundaries. Extend to additional districts after those inputs are available.
 
-### District map references
+## Team & roles
+
+- [Name] — [role]
+- [Name] — [role]
+- [Name] — [role]
+
+## District map references
 
 Markers show representative points for the planning areas. The circle size is symbolic. Street tiles come from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). When tiles cannot load, district selection and the coordinate-based risk overlays remain available. The city’s [microdistrict naming decision](https://law.gov.kz/api/documents/59766/rus/download/pdf#page=2) and [municipal district descriptions](https://www.gov.kz/org/kyzylorda-kzo/activities/92975?lang=ru) document the names of the added neighborhoods. All network figures are illustrative inputs.
 

@@ -1,5 +1,5 @@
-import type { TrafficSettings } from "./junctions";
-import type { PlansByDistrict, UtilityLayer } from "./network-layers";
+import type { TrafficSettings } from "./junctions.ts";
+import type { PlansByDistrict, UtilityLayer } from "./network-layers.ts";
 
 export type MapMode = "overview" | "traffic" | UtilityLayer;
 export type Stage = "current" | "planned";

@@ -38,14 +38,28 @@ export const measureIds = [
 ] as const;
 export type MeasureId = (typeof measureIds)[number];
 export type Measure = { measureId: MeasureId; amount: number };
+// Synthetic estimates in million KZT per unit of added capacity or per percentage point of savings.
+// Lead times in months assume the selected measures can be implemented in parallel.
 export const measureCatalog = {
-  road_capacity: { network: "transport", effect: "capacity", min: 100, max: 600 },
-  bus_route: { network: "transport", effect: "demand_reduction_percent", min: 5, max: 30 },
-  water_main: { network: "water", effect: "capacity", min: 200, max: 1500 },
-  water_saving: { network: "water", effect: "demand_reduction_percent", min: 5, max: 20 },
-  substation: { network: "electricity", effect: "capacity", min: 0.5, max: 4 },
-  energy_efficiency: { network: "electricity", effect: "demand_reduction_percent", min: 5, max: 20 },
+  road_capacity: { network: "transport", effect: "capacity", min: 100, max: 600, costPerUnit: 0.5, months: 8 },
+  bus_route: { network: "transport", effect: "demand_reduction_percent", min: 5, max: 30, costPerUnit: 2, months: 3 },
+  water_main: { network: "water", effect: "capacity", min: 200, max: 1500, costPerUnit: 0.15, months: 6 },
+  water_saving: { network: "water", effect: "demand_reduction_percent", min: 5, max: 20, costPerUnit: 0.8, months: 2 },
+  substation: { network: "electricity", effect: "capacity", min: 0.5, max: 4, costPerUnit: 200, months: 12 },
+  energy_efficiency: { network: "electricity", effect: "demand_reduction_percent", min: 5, max: 20, costPerUnit: 1.5, months: 4 },
 } as const;
+
+/** Estimate the cost and lead time of the final measures verified by applyMeasures. */
+export function estimateMeasures(measures: readonly Measure[]) {
+  let costMillionKzt = 0;
+  let leadMonths = 0;
+  for (const { measureId, amount } of measures) {
+    const { costPerUnit, months } = measureCatalog[measureId];
+    costMillionKzt += amount * costPerUnit;
+    leadMonths = Math.max(leadMonths, months);
+  }
+  return { costMillionKzt, leadMonths };
+}
 
 export function getDistrict(id: DistrictId): District {
   const district = districts.find((candidate) => candidate.id === id);
