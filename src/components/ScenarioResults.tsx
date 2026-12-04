@@ -15,10 +15,12 @@ export function DataNotice({ d }: { d: Dictionary }) {
 }
 
 export function forecastNote(lang: Lang) {
-  const percent = formatNumber(lang, { style: 'percent' });
+  // Written as number + "%" like every other percentage here: percent style differs between kk-KZ and ru-KZ.
+  const d = getDictionary(lang);
+  const integer = numberFormatter(lang, 0);
   return networks.reduce((note, network) =>
-    note.replace(`{${network}}`, percent.format(annualGrowth[network])),
-    getDictionary(lang).results.forecastNote,
+    note.replace(`{${network}}`, integer.format(annualGrowth[network] * 100) + d.common.percent),
+    d.results.forecastNote,
   );
 }
 

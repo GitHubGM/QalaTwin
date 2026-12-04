@@ -30,8 +30,18 @@ export function localeFor(lang: Lang) {
   return locales[lang];
 }
 
+// Some Chromium builds accept kk-KZ but format it with English separators (2,100.5), which also
+// breaks hydration. Kazakh uses a space for thousands and a comma for decimals, the same as ru-KZ.
+let kazakhNumberLocale: string | undefined;
+function numberLocale(lang: Lang) {
+  if (lang !== "kk") return locales[lang];
+  kazakhNumberLocale ??= new Intl.NumberFormat(locales.kk, { minimumFractionDigits: 1 }).format(1.5).includes(",")
+    ? locales.kk : "ru-KZ";
+  return kazakhNumberLocale;
+}
+
 export function formatNumber(lang: Lang, options?: Intl.NumberFormatOptions) {
-  return new Intl.NumberFormat(locales[lang], options);
+  return new Intl.NumberFormat(numberLocale(lang), options);
 }
 
 export function numberFormatter(lang: Lang, digits = 1) {

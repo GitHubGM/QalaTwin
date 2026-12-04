@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDictionary } from '../i18n';
 import { calculate, getDistrict, networks, projectDistrict, type DistrictId, type PlannedObject, type Risk } from '../lib/calc';
 import { districtLocations } from '../lib/locations';
+import { constructionParts, durationsMs, layoutFor, type PartFeature } from '../lib/construction';
 import type { PlansByDistrict } from '../lib/network-layers';
 import { Attribution, MarkerLayer, MapControls, markers, type MapProps } from './MapShared';
 import './map.css';
@@ -15,8 +16,6 @@ const maplibreVersion = '5.24.1';
 const maplibreBase = `https://cdn.jsdelivr.net/npm/maplibre-gl@${maplibreVersion}/dist/`;
 const styleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 const riskColors: Record<Risk, string> = { normal: '#2fbf8a', high: '#f2a93b', critical: '#ff5a4e' };
-const footprints: Record<PlannedObject['type'], [number, number]> = { residential: [24, 64], school: [42, 60], mall: [80, 80] };
-const storeyHeight = 3.2;
 const cityPitch = 52;
 const cityBearing = -18;
 const districtZoom = 15.4;
@@ -94,9 +93,16 @@ function darken(map: MapInstance) {
   }
 }
 
-/** Planned objects as extruded footprints east of each district point, coloured by that district's risk. */
-function planBuildings(plans: PlansByDistrict, year: number) {
-  const features = [];
+/** Stable key for one planned object, so a newly added building starts its own construction. */
+const objectKey = (id: DistrictId, index: number, object: PlannedObject) =>
+  `${id}:${index}:${object.type}:${object.floors}`;
+
+/**
+ * Planned objects east of each district point, coloured by that district's risk once finished.
+ * `progressOf` gives construction progress (0–1) per object; the animation lives in src/lib/construction.ts.
+ */
+function planBuildings(plans: PlansByDistrict, year: number, progressOf: (key: string, type: PlannedObject['type']) => number) {
+  const features: PartFeature[] = [];
   for (const [id, objects] of Object.entries(plans) as [DistrictId, readonly PlannedObject[] | undefined][]) {
     if (!objects?.length) continue;
     const loads = calculate(projectDistrict(getDistrict(id), year), objects);
@@ -106,19 +112,12 @@ function planBuildings(plans: PlansByDistrict, year: number) {
     const metresPerLat = 111_320;
     const metresPerLon = metresPerLat * Math.cos(lat * Math.PI / 180);
     let offset = 70;
-    for (const object of objects) {
-      const [width, depth] = footprints[object.type];
-      const west = lon + offset / metresPerLon;
-      const east = west + width / metresPerLon;
-      const south = lat - depth / 2 / metresPerLat;
-      const north = lat + depth / 2 / metresPerLat;
+    objects.forEach((object, index) => {
+      const [width, depth] = layoutFor(object.type).size;
+      const origin = [lon + offset / metresPerLon, lat - depth / 2 / metresPerLat] as const;
       offset += width + 25;
-      features.push({
-        type: 'Feature',
-        properties: { height: object.floors * storeyHeight, color: riskColors[risk] },
-        geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] },
-      });
-    }
+      features.push(...constructionParts(object.type, object.floors, origin, progressOf(objectKey(id, index, object), object.type), riskColors[risk]));
+    });
   }
   return { type: 'FeatureCollection', features };
 }
@@ -179,13 +178,14 @@ export default function CityView3D(props: MapProps & { onExit?: () => void; dark
         // The light theme keeps OpenFreeMap's own light style; the map is re-created when the theme changes.
         if (dark) darken(instance);
         instance.addSource('qalatwin-plan', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-        instance.addLayer({
-          id: 'qalatwin-plan', type: 'fill-extrusion', source: 'qalatwin-plan',
-          paint: {
-            'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'],
-            'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.96,
-          },
-        });
+        // Two layers because opacity is per layer: the building itself and the yellow site work
+        // (fence, storey frame, cranes).
+        const parts = (list: string[]) => ['in', ['get', 'part'], ['literal', list]];
+        const extrusion = { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': ['get', 'base'] };
+        instance.addLayer({ id: 'qalatwin-plan', type: 'fill-extrusion', source: 'qalatwin-plan', filter: parts(['foundation', 'solid', 'roof']),
+          paint: { ...extrusion, 'fill-extrusion-opacity': 0.96 } });
+        instance.addLayer({ id: 'qalatwin-plan-work', type: 'fill-extrusion', source: 'qalatwin-plan', filter: parts(['fence', 'frame', 'crane']),
+          paint: { ...extrusion, 'fill-extrusion-opacity': 0.92 } });
         // Open on the selected district when it has a plan, so the new building is in view; otherwise the whole city.
         if (plans[selected]?.length) {
           instance.jumpTo({ center: [lng, lat], zoom: districtZoom, pitch: 60, bearing: -28 });
@@ -204,9 +204,40 @@ export default function CityView3D(props: MapProps & { onExit?: () => void; dark
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Construction start time per planned object. A building added while the 3D view is open is built
+  // in front of the viewer; buildings already in the plan are built one after another when it opens.
+  const startedAt = useRef(new Map<string, number>());
   useEffect(() => {
     if (state !== 'ready') return;
-    map.current?.getSource('qalatwin-plan')?.setData(planBuildings(plans, year));
+    const instance = map.current;
+    if (!instance) return;
+    const now = performance.now();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const current = new Set<string>();
+    let queued = 0;
+    for (const [id, objects] of Object.entries(plans) as [DistrictId, readonly PlannedObject[] | undefined][]) {
+      objects?.forEach((object, index) => {
+        const key = objectKey(id, index, object);
+        current.add(key);
+        if (!startedAt.current.has(key)) startedAt.current.set(key, still ? -Infinity : now + 400 + queued++ * 700);
+      });
+    }
+    for (const key of [...startedAt.current.keys()]) if (!current.has(key)) startedAt.current.delete(key);
+
+    let frame = 0;
+    const draw = () => {
+      const time = performance.now();
+      let building = false;
+      const progressOf = (key: string, type: PlannedObject['type']) => {
+        const value = Math.max(0, (time - (startedAt.current.get(key) ?? -Infinity)) / durationsMs[type]);
+        if (value < 1) building = true;
+        return Math.min(1, value);
+      };
+      instance.getSource('qalatwin-plan')?.setData(planBuildings(plans, year, progressOf));
+      if (building) frame = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(frame);
   }, [plans, year, state]);
 
   useEffect(() => {
