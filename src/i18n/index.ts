@@ -30,18 +30,32 @@ export function localeFor(lang: Lang) {
   return locales[lang];
 }
 
-// Some Chromium builds accept kk-KZ but format it with English separators (2,100.5), which also
-// breaks hydration. Kazakh uses a space for thousands and a comma for decimals, the same as ru-KZ.
-let kazakhNumberLocale: string | undefined;
-function numberLocale(lang: Lang) {
-  if (lang !== "kk") return locales[lang];
-  kazakhNumberLocale ??= new Intl.NumberFormat(locales.kk, { minimumFractionDigits: 1 }).format(1.5).includes(",")
-    ? locales.kk : "ru-KZ";
-  return kazakhNumberLocale;
+// Kazakh numbers use a non-breaking space for thousands and a comma for decimals (2 100,5; 3%).
+// Some Chromium builds accept kk-KZ but format it with English separators, which also broke
+// hydration because the server formats correctly. So Kazakh numbers are formatted the same way
+// everywhere: with en-US rules and the separators swapped.
+type NumberFormatter = { format: (value: number) => string };
+function kazakhFormat(options?: Intl.NumberFormatOptions): NumberFormatter {
+  const base = new Intl.NumberFormat("en-US", options);
+  return { format: value => base.format(value).replace(/[,.]/g, char => char === "," ? "\u00a0" : ",") };
 }
 
-export function formatNumber(lang: Lang, options?: Intl.NumberFormatOptions) {
-  return new Intl.NumberFormat(numberLocale(lang), options);
+export function formatNumber(lang: Lang, options?: Intl.NumberFormatOptions): NumberFormatter {
+  return lang === "kk" ? kazakhFormat(options) : new Intl.NumberFormat(locales[lang], options);
+}
+
+const kazakhMonths = ["қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек", "қазан", "қараша", "желтоқсан"];
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+/** Dates in the same way on the server and in every browser; Kazakh is formatted by hand for the reason above. */
+export function formatDate(lang: Lang, date: Date, style: "long" | "dateTime") {
+  if (lang === "kk") {
+    const day = style === "long"
+      ? `${date.getFullYear()} ж. ${date.getDate()} ${kazakhMonths[date.getMonth()]}`
+      : `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}.${date.getFullYear()}`;
+    return style === "long" ? day : `${day}, ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+  }
+  return new Intl.DateTimeFormat(locales[lang], style === "long" ? { dateStyle: "long" } : { dateStyle: "short", timeStyle: "short" }).format(date);
 }
 
 export function numberFormatter(lang: Lang, digits = 1) {

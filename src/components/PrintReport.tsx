@@ -1,4 +1,4 @@
-import { formatSchoolBalance, getDictionary, localeFor, numberFormatter, type Lang } from "../i18n";
+import { formatDate, formatSchoolBalance, getDictionary, numberFormatter, type Lang } from "../i18n";
 import { forecastCriticalYears, networks, objectTypes, type DistrictId, type Loads, type PlannedObject, type RankedDistrict } from "../lib/calc";
 import type { AnalysisResponse } from "../lib/ai-analysis";
 import type { SocialNeeds } from "../lib/social";
@@ -26,7 +26,7 @@ export default function PrintReport({
   const percent = (value: number) => decimal.format(value) + d.common.percent;
   const { formatYear } = forecastFormatters(lang);
   const forecast = forecastCriticalYears(loads);
-  const today = new Intl.DateTimeFormat(localeFor(lang), { dateStyle: "long" }).format(new Date());
+  const today = formatDate(lang, new Date(), "long");
   const groups = objectTypes.flatMap(type => {
     const group = objects.filter(object => object.type === type);
     if (!group.length) return [];
@@ -117,7 +117,7 @@ export default function PrintReport({
         {heading(d.brief.conclusion)}
         {analysis ? <>
           <p className="print-summary">{analysis.report.summary}</p>
-          <p className="print-note">{d.ai.model} · {analysis.model} · {d.ai.providers[analysis.provider]} · {new Intl.DateTimeFormat(localeFor(lang), { dateStyle: "short", timeStyle: "short" }).format(new Date(analysis.generatedAt))}</p>
+          <p className="print-note">{d.ai.model} · {analysis.model} · {d.ai.providers[analysis.provider]} · {formatDate(lang, new Date(analysis.generatedAt), "dateTime")}</p>
         </> : <p>{analysisFailed ? d.ai.unavailable : d.ai.loading}</p>}
       </>}
 

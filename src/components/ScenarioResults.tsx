@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import type { SocialNeeds } from '../lib/social';
 import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type MeasureId, type Network, type RankedDistrict, type Risk } from '../lib/calc';
-import { formatNumber, formatSchoolBalance, getDictionary, localeFor, numberFormatter, type Dictionary, type Lang } from '../i18n';
+import { formatDate, formatNumber, formatSchoolBalance, getDictionary, localeFor, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
 import ScenarioShare from './ScenarioShare';
 
@@ -295,7 +295,7 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
         {report && <div className="ai-prose">
           <p>{report.report.summary}</p>
           <RecommendationSteps analysis={report} lang={lang}/>
-          <dl className="ai-metadata"><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(localeFor(lang),{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
+          <dl className="ai-metadata"><div><dt>{d.ai.generatedAt}</dt><dd>{formatDate(lang,new Date(report.generatedAt),'dateTime')}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
         </div>}
         <div className="ai-prose ai-facts">
           <h4>{d.ai.location}</h4>

@@ -20,6 +20,9 @@ import type { MapMode, Stage } from '../lib/map-scenario';
 import './dashboard.css';
 import './theme.css';
 import './dark.css';
+import './ops.css';
+import CityPulse from './CityPulse';
+import LoadStatistics from './LoadStatistics';
 
 const emptyPlan: ReadonlyArray<PlannedObject & { id: number }> = [];
 type PlanByDistrict = PlansByDistrict<PlannedObject & { id: number }>;
@@ -264,18 +267,8 @@ export default function Dashboard() {
           <PlanningMap lang={lang} theme={theme} selected={selected} onSelect={setSelected} plans={plans}
             mode={mapMode} stage={mapStage} expanded={mapExpanded} onModeChange={setMapMode}
             onStageChange={setMapStage} onExpand={() => setMapExpanded(value => !value)}/>
-        <section className="district-overview" aria-labelledby="current-heading">
-          <div className="overview-heading"><div><span className="eyebrow"><Icon name="pin" size={13}/>{d.districts[selected]}</span><h2 id="current-heading">{d.inspector.subtitle}</h2></div><span className="overview-peak">{d.inspector.peak}<strong>{pct(baselinePeak)}</strong></span></div>
-          <div className="network-cards">{networks.map(n => {
-            const risk = riskLevel(loads[n].before);
-            const quantity = formatNumber(lang,{maximumFractionDigits:2});
-            return <article key={n} className={'network-card risk-' + risk}><div className="network-name"><span className={'network-icon n-' + n}><Icon name={n} size={17}/></span><h3>{d.networks[n]}</h3></div>
-              <div className="network-value">{fmt.format(loads[n].before)}<small>{d.common.percent}</small></div><div className="load-track"><i style={{width:Math.min(100,loads[n].before)+'%'}}/></div>
-              <div className="network-bottom"><RiskLabel d={d} risk={risk}/><span title={d.common.current+' / '+d.common.capacity}>{quantity.format(loads[n].current)} / {quantity.format(loads[n].capacity)} {d.units[n]}</span></div>
-            </article>;
-          })}</div>
-          <FacilityCounts lang={lang} scope="district" counts={facilitiesByDistrict[selected]}/>
-        </section></div>
+          <CityPulse lang={lang} plans={plans} selected={selected}/>
+        </div>
         <aside className="qt-panel scenario-panel" aria-labelledby="form-heading">
           <div className="form-heading"><div className="panel-line"><span className="square-icon"><Icon name="layers" size={20}/></span><h2 id="form-heading">{d.form.heading}</h2></div><p>{d.form.description}</p></div>
           <div className="scenario-body">
@@ -302,6 +295,21 @@ export default function Dashboard() {
             </li>)}</ul></section>}
           </div>
         </aside>
+      </div>
+      <div className="ops-below">
+        <section className="district-overview" aria-labelledby="current-heading">
+          <div className="overview-heading"><div><span className="eyebrow"><Icon name="pin" size={13}/>{d.districts[selected]}</span><h2 id="current-heading">{d.inspector.subtitle}</h2></div><span className="overview-peak">{d.inspector.peak}<strong>{pct(baselinePeak)}</strong></span></div>
+          <div className="network-cards">{networks.map(n => {
+            const risk = riskLevel(loads[n].before);
+            const quantity = formatNumber(lang,{maximumFractionDigits:2});
+            return <article key={n} className={'network-card risk-' + risk}><div className="network-name"><span className={'network-icon n-' + n}><Icon name={n} size={17}/></span><h3>{d.networks[n]}</h3></div>
+              <div className="network-value">{fmt.format(loads[n].before)}<small>{d.common.percent}</small></div><div className="load-track"><i style={{width:Math.min(100,loads[n].before)+'%'}}/></div>
+              <div className="network-bottom"><RiskLabel d={d} risk={risk}/><span title={d.common.current+' / '+d.common.capacity}>{quantity.format(loads[n].current)} / {quantity.format(loads[n].capacity)} {d.units[n]}</span></div>
+            </article>;
+          })}</div>
+          <FacilityCounts lang={lang} scope="district" counts={facilitiesByDistrict[selected]}/>
+        </section>
+        <LoadStatistics lang={lang} districtId={selected} objects={objects}/>
       </div>
       {totalObjects > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} social={social} ranked={ranked} bestHasPlan={bestHasPlan} onVisitBest={visitBestDistrict} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork} shareUrl={shareUrl} onShare={()=>setLinked(true)}/>}
     </main>

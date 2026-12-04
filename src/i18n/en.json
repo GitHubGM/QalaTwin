@@ -363,5 +363,54 @@
   "theme": {
     "toLight": "Switch to light mode",
     "toDark": "Switch to dark mode"
+  },
+  "pulse": {
+    "label": "City indicators",
+    "critical": "Critical areas",
+    "peak": "Peak load",
+    "selected": "Selected area",
+    "people": "People in the plan",
+    "schools": "School places",
+    "schoolsOk": "enough",
+    "years": "Until critical load",
+    "now": "now",
+    "beyond": "{n}+ yrs",
+    "yearsShort": "{n} yrs",
+    "planned": "with plan",
+    "current": "current"
+  },
+  "stats": {
+    "heading": "Load statistics",
+    "subtitle": "{district} · illustrative daily, weekly and seasonal profile",
+    "tabs": {
+      "day": "Day",
+      "week": "Week",
+      "year": "Year",
+      "season": "Seasons"
+    },
+    "without": "Without plan",
+    "with": "With plan",
+    "peak": "Peak load",
+    "average": "Average load",
+    "criticalHours": "Critical hours",
+    "perYear": "h/year",
+    "peakMonth": "Heaviest month",
+    "peakHour": "Heaviest hour",
+    "threshold": "Critical threshold 90%",
+    "dayCaption": "Typical weekday in {month}, by hour",
+    "weekCaption": "Daily peak by weekday, {month}",
+    "yearCaption": "Monthly peak load",
+    "seasonCaption": "Peak and average load by season",
+    "note": "Illustrative profiles that reflect Kyzylorda's summer heat (air conditioning, water), weekday rush hours and school summer holidays. A new building's peak does not always coincide with the network's peak hour, so the peak here can be slightly below the calculated one.",
+    "months": "January|February|March|April|May|June|July|August|September|October|November|December",
+    "monthsGenitive": "January|February|March|April|May|June|July|August|September|October|November|December",
+    "monthsShort": "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec",
+    "weekdays": "Mon|Tue|Wed|Thu|Fri|Sat|Sun",
+    "seasons": {
+      "winter": "Winter",
+      "spring": "Spring",
+      "summer": "Summer",
+      "autumn": "Autumn"
+    }
   }
 }
