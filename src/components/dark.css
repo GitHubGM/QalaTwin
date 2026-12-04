@@ -1,0 +1,172 @@
+/*
+ * Dark site theme (screen only), applied when <html data-theme="dark">.
+ * Loaded after theme.css. The dark map itself lives in theme.css under the same attribute.
+ */
+@media screen {
+
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="dark"] body { background: #0b1714; color: #e4efe9; }
+
+/* ---------- Tokens ---------- */
+:root[data-theme="dark"] .qt-app {
+  --ink: #e4efe9;
+  --sub: #a7bcb3;
+  --muted: #869b91;
+  --rule: #22342e;
+  --paper: #12201c;
+  --mint-50: #15261f;
+  --mint-100: #1a2f27;
+  --field: #0e1a17;
+  --field-border: #2a3e37;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 35%), 0 14px 32px -18px rgb(0 0 0 / 80%);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 40%), 0 26px 54px -24px rgb(0 0 0 / 85%);
+  color: var(--ink);
+  background:
+    radial-gradient(1100px 520px at 6% -6%, rgb(29 140 102 / 16%), transparent 62%),
+    radial-gradient(900px 460px at 100% -4%, rgb(20 161 145 / 12%), transparent 58%),
+    #0b1714;
+}
+:root[data-theme="dark"] .qt-app ::selection { background: #1f5a45; color: #fff; }
+:root[data-theme="dark"] .qt-app a { color: #7fdcb0; }
+:root[data-theme="dark"] .risk-normal { --risk-ink: #7fdcb0; --risk-color: #3ccf9b; --risk-bg: #12352a; }
+:root[data-theme="dark"] .risk-high { --risk-ink: #f5c66f; --risk-color: #f2b84a; --risk-bg: #362a10; }
+:root[data-theme="dark"] .risk-critical { --risk-ink: #ff9d92; --risk-color: #ff6a5c; --risk-bg: #3c1a16; }
+
+/* ---------- Headings and text ---------- */
+:root[data-theme="dark"] .qt-app .hero h1 {
+  background: linear-gradient(96deg, #f0faf5 0%, #a8ebd0 58%, #63d6c2 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-theme="dark"] .qt-app .results-heading h2,
+:root[data-theme="dark"] .qt-app .timeline-year { color: #eef8f3; }
+:root[data-theme="dark"] .qt-app .field-label { color: var(--ink); }
+:root[data-theme="dark"] .qt-app .eyebrow { color: #63d6c2; }
+:root[data-theme="dark"] .qt-app .data-notice { background: #2c2410; border-color: #4a3b17; color: #f2cf86; }
+
+/* ---------- Buttons ---------- */
+:root[data-theme="dark"] .qt-app .qt-secondary,
+:root[data-theme="dark"] .qt-app .icon-button { color: var(--ink); background: #15241f; border-color: #2a3e37; }
+:root[data-theme="dark"] .qt-app .qt-secondary:hover,
+:root[data-theme="dark"] .qt-app .icon-button:hover { background: #1b2f28; border-color: #3d5a4f; }
+:root[data-theme="dark"] .qt-app .example-strip .qt-secondary { color: var(--brand-800); background: #fff; }
+:root[data-theme="dark"] .qt-app .example-strip .qt-secondary:hover { background: #e8fbf2; }
+:root[data-theme="dark"] .qt-app .square-icon {
+  color: #7fdcb0; background: linear-gradient(145deg, #183128, #12251e); box-shadow: inset 0 0 0 1px rgb(127 220 176 / 12%);
+}
+
+/* ---------- Panels ---------- */
+:root[data-theme="dark"] .qt-app .qt-panel,
+:root[data-theme="dark"] .qt-app .network-card { background: var(--paper); border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .map-heading { background: var(--paper); }
+:root[data-theme="dark"] .qt-app .layer-toolbar { background: #0f1b17; border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .layer-toolbar button { color: var(--sub); }
+:root[data-theme="dark"] .qt-app .layer-toolbar button:hover { background: #16261f; }
+:root[data-theme="dark"] .qt-app .layer-toolbar button[aria-pressed="true"] {
+  color: var(--ink); background: #1b2f28; border-color: #2f4840; box-shadow: 0 6px 14px -8px rgb(0 0 0 / 80%);
+}
+:root[data-theme="dark"] .qt-app .map-location { background: #16261f; color: #7fdcb0; }
+:root[data-theme="dark"] .qt-app .map-legend,
+:root[data-theme="dark"] .qt-app .map-timeline { background: #0f1b17; border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .map-layer-guide { color: var(--sub); }
+:root[data-theme="dark"] .qt-app .timeline-count { background: #12352a; color: #7fdcb0; }
+:root[data-theme="dark"] .qt-app .timeline-count.has-critical { background: #3c1a16; color: #ff9d92; }
+:root[data-theme="dark"] .qt-app .timeline-plan { color: var(--sub); }
+
+/* ---------- District overview ---------- */
+:root[data-theme="dark"] .qt-app .load-track { background: #22342e; }
+:root[data-theme="dark"] .n-transport { color: #f2c46b; background: #33270f; }
+:root[data-theme="dark"] .n-water { color: #7cc9e3; background: #11303a; }
+:root[data-theme="dark"] .n-electricity { color: #e8d27a; background: #2f2a10; }
+
+/* ---------- Scenario form ---------- */
+:root[data-theme="dark"] .qt-app .form-heading { background: linear-gradient(160deg, #16281f, #12201c); border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .district-select,
+:root[data-theme="dark"] .qt-app .numeric-control { background: var(--field); border-color: var(--field-border); }
+:root[data-theme="dark"] .qt-app .district-select select,
+:root[data-theme="dark"] .qt-app .numeric-control input { color: var(--ink); background: transparent; }
+:root[data-theme="dark"] .qt-app option { color: var(--ink); background: #12201c; }
+:root[data-theme="dark"] .qt-app .type-tile { color: var(--sub); background: var(--field); border-color: var(--field-border); }
+:root[data-theme="dark"] .qt-app .type-tile.is-selected {
+  color: #a3f0cd; background: linear-gradient(160deg, #173a2c, #12291f); border-color: var(--brand-500);
+}
+:root[data-theme="dark"] .qt-app .plan-list li { background: var(--field); border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .plan-list-heading > span { background: #1a2f27; color: #7fdcb0; }
+:root[data-theme="dark"] .qt-app .headroom-mini b { color: #7fdcb0; }
+:root[data-theme="dark"] .project-description { color: #a5d6c1; }
+:root[data-theme="dark"] .project-description textarea { color: var(--ink); background: var(--field); border-color: var(--field-border); }
+:root[data-theme="dark"] .project-description button { color: #cfe7dc; background: #16261f; border-color: #2a3e37; }
+:root[data-theme="dark"] .project-description .input-tool { background: var(--field); }
+:root[data-theme="dark"] .project-description .input-tool.is-listening { color: #fff; background: #d2614d; border-color: #c2463c; }
+:root[data-theme="dark"] .project-description .input-pdfError,
+:root[data-theme="dark"] .project-description .input-voiceError,
+:root[data-theme="dark"] .project-description .input-pdfNoText,
+:root[data-theme="dark"] .project-description .input-unavailable { color: #ff9d92; }
+
+/* ---------- Results ---------- */
+:root[data-theme="dark"] .qt-app .impact-highlight { background: linear-gradient(100deg, #132b21, #12201c); }
+:root[data-theme="dark"] .qt-app .impact-highlight:has(.risk-high) { background: linear-gradient(100deg, #33270f, #12201c); }
+:root[data-theme="dark"] .qt-app .impact-highlight:has(.risk-critical) { background: linear-gradient(100deg, #3a1915, #12201c); }
+:root[data-theme="dark"] .qt-app .impact-highlight:has(.risk-high) .impact-change b:last-of-type { color: #f5c66f; }
+:root[data-theme="dark"] .qt-app .impact-highlight:has(.risk-critical) .impact-change b:last-of-type { color: #ff8f82; }
+:root[data-theme="dark"] .qt-app .impact-change b:first-child { color: var(--sub); }
+:root[data-theme="dark"] .qt-app .impact-table thead th,
+:root[data-theme="dark"] .qt-app .coefficient-table thead th { background: #0f1b17; color: var(--muted); }
+:root[data-theme="dark"] .qt-app .impact-table th,
+:root[data-theme="dark"] .qt-app .impact-table td,
+:root[data-theme="dark"] .qt-app .coefficient-table th,
+:root[data-theme="dark"] .qt-app .coefficient-table td { border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .impact-table tbody tr:hover { background: #15241f; }
+:root[data-theme="dark"] .qt-app .result-headroom { color: var(--sub); background: linear-gradient(90deg, #132b21, #12201c); }
+:root[data-theme="dark"] .qt-app .result-headroom b { color: #7fdcb0; }
+:root[data-theme="dark"] .qt-app .alert-row { color: #ffb3a8; background: #3a1915; border-color: #5a2a24; }
+
+/* Ranking */
+:root[data-theme="dark"] .qt-app .rank-list li { border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .rank-list li:hover { background: #15241f; }
+:root[data-theme="dark"] .qt-app .rank-list li:first-child {
+  background: linear-gradient(90deg, #14352a, #12201c); box-shadow: inset 0 0 0 1px #24533f;
+}
+:root[data-theme="dark"] .qt-app .rank-index { color: var(--sub); background: #16261f; }
+:root[data-theme="dark"] .qt-app .rank-list li:first-child .rank-index { color: #fff; background: var(--brand-600); }
+
+/* AI panel */
+:root[data-theme="dark"] .qt-app .analysis-panel {
+  background: radial-gradient(640px 220px at 100% 0%, rgb(20 161 145 / 10%), transparent 62%), var(--paper);
+}
+:root[data-theme="dark"] .qt-app .ai-status { background: #15261f; color: var(--sub); }
+:root[data-theme="dark"] .qt-app .ai-prose > p:first-child { color: var(--ink); background: #15261f; border-color: #23402f; }
+:root[data-theme="dark"] .qt-app .ai-prose ul li { background: var(--field); border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .ai-prose h4 { color: var(--muted); }
+:root[data-theme="dark"] .qt-app .ai-prose li p,
+:root[data-theme="dark"] .qt-app .ai-facts p { color: var(--sub); }
+:root[data-theme="dark"] .qt-app .recommendation-steps .step-actor,
+:root[data-theme="dark"] .qt-app .ai-calculator .step-actor,
+:root[data-theme="dark"] .qt-app .ai-location .step-actor { color: #7fdcb0; background: #15261f; border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .measure-estimate { background: #2b2312; border-color: #4a3b1a; }
+:root[data-theme="dark"] .qt-app .verified-rounds li > div { background: var(--field); }
+:root[data-theme="dark"] .qt-app .spinner { border-color: #24423a; border-top-color: var(--teal-500); }
+
+/* ---------- Map layer inspector ---------- */
+:root[data-theme="dark"] .qt-app .layer-stage,
+:root[data-theme="dark"] .qt-app .layer-metrics,
+:root[data-theme="dark"] .qt-app .layer-player { background: var(--field); border-color: var(--rule); }
+:root[data-theme="dark"] .qt-app .layer-stage button { color: var(--sub); }
+:root[data-theme="dark"] .qt-app .layer-meter { background: #22342e; }
+:root[data-theme="dark"] .qt-app .layer-served-areas b { background: #1a2f27; color: #a7d8c2; }
+:root[data-theme="dark"] .qt-app .layer-traffic-options select { color: var(--ink); background: var(--field); border-color: var(--field-border); }
+:root[data-theme="dark"] .qt-app .layer-player-actions button { color: var(--ink); background: #15241f; border-color: #2a3e37; }
+
+/* ---------- Dialog ---------- */
+:root[data-theme="dark"] .qt-app .method-dialog { color: var(--ink); background: var(--paper); }
+
+/* Accent buttons keep their gradient over the dark secondary-button style */
+:root[data-theme="dark"] .qt-app .timeline-play,
+:root[data-theme="dark"] .qt-app .map-3d[aria-pressed="true"] {
+  color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--brand-600), var(--teal-500));
+}
+
+/* ---------- Theme switch ---------- */
+:root[data-theme="dark"] .qt-app .theme-toggle { color: #f7d774; }
+
+}

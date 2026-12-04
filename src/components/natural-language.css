@@ -4,3 +4,10 @@
 .project-description button { border: 1px solid #becfc4; border-radius: 6px; padding: 6px 12px; background: #edf3ed; color: #234b3e; font-weight: 600; }
 .project-description p { margin: 7px 0 0; line-height: 1.45; }
 @media print { .project-description { display: none; } }
+.project-input-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.project-description .input-tool { display: inline-flex; align-items: center; gap: 6px; background: white; }
+.project-description .input-tool:disabled, .project-description button:disabled { opacity: .55; cursor: default; }
+.project-description .input-sample { border-style: dashed; }
+.project-description .input-tool.is-listening { color: white; border-color: #c2463c; background: #d2614d; animation: qt-listening 1.2s ease-in-out infinite; }
+@keyframes qt-listening { 50% { box-shadow: 0 0 0 6px rgb(210 97 77 / 22%); } }
+.project-description .input-pdfError, .project-description .input-voiceError, .project-description .input-pdfNoText, .project-description .input-unavailable { color: #a13a2e; }

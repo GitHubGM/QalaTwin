@@ -14,10 +14,12 @@ import type { MapProps } from './MapShared';
 import { RiskLabel } from './ScenarioResults';
 
 const CityMap = dynamic<MapProps>(() => import('./CityMap'), { ssr: false });
+const CityView3D = dynamic<MapProps & { onExit?: () => void; dark?: boolean }>(() => import('./CityView3D'), { ssr: false });
 const riskLevels = ['normal', 'high', 'critical'] as const;
 
 interface Props {
   lang: Lang;
+  theme: 'light' | 'dark';
   selected: DistrictId;
   onSelect: (id: DistrictId) => void;
   plans: PlansByDistrict;
@@ -30,7 +32,7 @@ interface Props {
 }
 
 export default function PlanningMap({
-  lang, selected, onSelect, plans, mode, stage, expanded, onModeChange, onStageChange, onExpand,
+  lang, theme, selected, onSelect, plans, mode, stage, expanded, onModeChange, onStageChange, onExpand,
 }: Props) {
   const d = getDictionary(lang);
   const [trafficSettings, setTrafficSettings] = useState(defaultTrafficSettings);
@@ -40,6 +42,7 @@ export default function PlanningMap({
   const [timelinePlaying, setTimelinePlaying] = useState(false);
   const [planToggle, setPlanToggle] = useState(true);
   const [baseYear] = useState(() => new Date().getFullYear());
+  const [view3d, setView3d] = useState(false);
   const running = mode === 'traffic' && playing && elapsed < simulationDuration;
 
   useEffect(() => {
@@ -91,6 +94,10 @@ export default function PlanningMap({
         </div>
         <div className="map-heading-actions">
           <span className="map-location"><Icon name="pin" size={15}/>{d.page.city}</span>
+          <button type="button" className="qt-secondary map-3d" aria-pressed={view3d}
+            onClick={() => setView3d(value => !value)} title={view3d ? d.view3d.back : d.view3d.open}>
+            <Icon name={view3d ? 'map' : 'cube'} size={16}/>{view3d ? '2D' : '3D'}
+          </button>
           <button type="button" className="qt-secondary map-expand" onClick={onExpand} aria-pressed={expanded}
             title={expanded ? d.layers.collapse : d.layers.expand} aria-label={expanded ? d.layers.collapse : d.layers.expand}>
             <Icon name={expanded ? 'shrink' : 'expand'} size={17}/>
@@ -103,7 +110,9 @@ export default function PlanningMap({
       )}
       <div className="map-viewport" aria-label={d.map.map}>
         <div className="map-pending" aria-hidden="true"><Icon name="map"/>{d.map.loading}</div>
-        <CityMap {...scenario} selected={selected} lang={lang} onSelect={onSelect}/>
+        {view3d
+          ? <CityView3D key={theme} dark={theme === 'dark'} {...scenario} selected={selected} lang={lang} onSelect={onSelect} onExit={() => setView3d(false)}/>
+          : <CityMap {...scenario} selected={selected} lang={lang} onSelect={onSelect}/>}
         {overview && (year > 0 || timelinePlaying) && <div className="map-year-badge" aria-hidden="true">
           <b>{baseYear + year}</b>
           <span className={criticalCount ? 'has-critical' : undefined}>

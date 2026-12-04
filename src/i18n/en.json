@@ -309,7 +309,17 @@
     "submit": "Fill form with AI",
     "loading": "Reading description…",
     "review": "Review the suggested values, then calculate.",
-    "invalid": "Describe the object type, floors and people."
+    "invalid": "Describe the object type, floors and people.",
+    "voice": "Speak",
+    "voiceStop": "Stop",
+    "voiceNote": "Your browser sends the recording to its speech recognition service.",
+    "listening": "Listening… describe the building in Kazakh, Russian or English.",
+    "voiceError": "Speech was not recognised. Check microphone access and try again.",
+    "pdf": "Project PDF",
+    "sample": "Sample passport",
+    "reading": "Reading the PDF…",
+    "pdfError": "Could not read this PDF.",
+    "pdfNoText": "This PDF has no text layer (for example, a scan). Type the parameters instead."
   },
   "language": {
     "kk": "ҚАЗ",
@@ -341,5 +351,17 @@
     "withPlan": "Include the plan",
     "critical": "Critical districts: {n} of {total}",
     "headingWithPlan": "Load by district with the plan"
+  },
+  "view3d": {
+    "open": "Show the map in 3D",
+    "back": "Back to the 2D map",
+    "mapLabel": "3D map of Qyzylorda districts with planned buildings",
+    "loading": "Loading the 3D map…",
+    "error": "The 3D map needs an internet connection and WebGL.",
+    "rotate": "Rotate 45°"
+  },
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
   }
 }

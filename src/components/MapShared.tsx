@@ -142,8 +142,11 @@ export function MarkerLayer({ selected, onSelect, lang, width, height, project, 
   </div>;
 }
 
-export function MapControls({ lang, zoom, reset }: { lang: Lang; zoom: (delta: number) => void; reset: () => void }) {
+export function MapControls({ lang, zoom, reset, rotate }: {
+  lang: Lang; zoom: (delta: number) => void; reset: () => void; rotate?: () => void;
+}) {
   const d = getDictionary(lang).map;
+  const rotateLabel = getDictionary(lang).view3d.rotate;
   return <div className="qt-controls" onPointerDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()}>
     <div className="qt-zoom-controls">
       <button type="button" title={d.zoomIn} aria-label={d.zoomIn} onClick={()=>zoom(1)}>
@@ -156,6 +159,9 @@ export function MapControls({ lang, zoom, reset }: { lang: Lang; zoom: (delta: n
     <button type="button" title={d.reset} aria-label={d.reset} onClick={reset}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
+    {rotate && <button type="button" title={rotateLabel} aria-label={rotateLabel} onClick={rotate}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+    </button>}
   </div>;
 }
 

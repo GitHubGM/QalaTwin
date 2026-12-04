@@ -19,12 +19,15 @@ import PlanningMap from './PlanningMap';
 import type { MapMode, Stage } from '../lib/map-scenario';
 import './dashboard.css';
 import './theme.css';
+import './dark.css';
 
 const emptyPlan: ReadonlyArray<PlannedObject & { id: number }> = [];
 type PlanByDistrict = PlansByDistrict<PlannedObject & { id: number }>;
 type AnalysisState = { key: string; response?: AnalysisResponse; failed?: boolean };
 const peopleLabels = { residential: 'residents', school: 'pupils', mall: 'visitors' } as const;
 const housingExample: PlannedObject = { type: 'residential', floors: 12, people: 1200 };
+type Theme = 'light' | 'dark';
+const themeKey = 'qalatwin.theme';
 
 function matchesHousingExample(object: PlannedObject) {
   return object.type === housingExample.type && object.floors === housingExample.floors && object.people === housingExample.people;
@@ -48,6 +51,8 @@ function scenarioUrl(page: string, lang: Lang, hash: string) {
 
 export default function Dashboard() {
   const [lang, setLang] = useState<Lang>('kk');
+  // The head script in layout.tsx has already set data-theme; this state mirrors it for the button and the 3D map.
+  const [theme, setTheme] = useState<Theme>('dark');
   const [selected, setSelected] = useState<DistrictId>('center');
   const [mapMode, setMapMode] = useState<MapMode>('overview');
   const [mapStage, setMapStage] = useState<Stage>('planned');
@@ -157,6 +162,20 @@ export default function Dashboard() {
     return () => abort.abort();
   }, [analysisKey,requestBody,objects.length]);
 
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+  }, []);
+  function toggleTheme() {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(themeKey, next); } catch {}
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('theme')) {
+      url.searchParams.set('theme', next);
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }
   function selectLang(next: Lang) {
     setLang(next);
     try { localStorage.setItem(languageKey,next); } catch {}
@@ -219,6 +238,10 @@ export default function Dashboard() {
     <header className="topbar"><div className="qt-container masthead">
       <div className="brand"><BrandMark/><span>{d.brand.name}</span><i/><small>{d.brand.tagline}</small></div>
       <div className="header-tools"><span className="location"><Icon name="pin" size={16}/>{d.page.location}</span>
+        <button type="button" className="theme-toggle" onClick={toggleTheme}
+          title={theme === 'dark' ? d.theme.toLight : d.theme.toDark} aria-label={theme === 'dark' ? d.theme.toLight : d.theme.toDark}>
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17}/>
+        </button>
         <LanguageSwitch lang={lang} onChange={selectLang}/>
       </div>
     </div></header>
@@ -238,7 +261,7 @@ export default function Dashboard() {
       </div>
       <div className={'planning-grid' + (mapExpanded ? ' planning-grid-expanded' : '')}>
         <div className="map-column">
-          <PlanningMap lang={lang} selected={selected} onSelect={setSelected} plans={plans}
+          <PlanningMap lang={lang} theme={theme} selected={selected} onSelect={setSelected} plans={plans}
             mode={mapMode} stage={mapStage} expanded={mapExpanded} onModeChange={setMapMode}
             onStageChange={setMapStage} onExpand={() => setMapExpanded(value => !value)}/>
         <section className="district-overview" aria-labelledby="current-heading">
