@@ -568,4 +568,10 @@
   background: var(--paper); color: var(--ink); font: inherit;
 }
 
+.qt-app .ranking-move, .qt-app .ranking-open { margin-top: 10px; }
+.qt-app .ranking-open {
+  min-height: 38px; padding: 4px 0; color: var(--brand-700); text-decoration: underline;
+  text-underline-offset: 3px; font-size: 13px;
+}
+
 }

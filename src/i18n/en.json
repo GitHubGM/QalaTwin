@@ -250,7 +250,9 @@
     "rank": "Rank",
     "peak": "Peak load after construction",
     "limiting": "Limiting network",
-    "best": "Lowest peak load"
+    "best": "Lowest peak load",
+    "move": "Move this plan to {district}",
+    "open": "Open {district}"
   },
   "method": {
     "heading": "How it’s calculated",

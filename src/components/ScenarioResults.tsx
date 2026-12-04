@@ -50,6 +50,8 @@ type ResultsProps = {
   lang: Lang;
   district: DistrictId;
   ranked: RankedDistrict[];
+  bestHasPlan: boolean;
+  onVisitBest: () => void;
   remaining: number | null;
   report?: AnalysisResponse;
   aiStatus: 'loading' | 'error' | 'ready';
@@ -71,7 +73,7 @@ export default function ScenarioResults(props: ResultsProps) {
   </section>;
 }
 
-function DistrictResults({ loads, social, lang, district, ranked, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
+function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, onVisitBest, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
   const d = getDictionary(lang);
   const fmt = numberFormatter(lang);
   const integer = numberFormatter(lang, 0);
@@ -81,6 +83,7 @@ function DistrictResults({ loads, social, lang, district, ranked, remaining, rep
   const pct = (n: number) => fmt.format(n) + d.common.percent;
   const critical = networks.filter(n => report?.afterMeasures[n].risk === 'critical');
   const limiting = ranked.find(item => item.districtId === district)?.network;
+  const bestDistrict = ranked[0].districtId;
   const forecast = forecastCriticalYears(loads);
   const plurals = new Intl.PluralRules(lang);
   function formatDuration(years: number) {
@@ -145,6 +148,11 @@ function DistrictResults({ loads, social, lang, district, ranked, remaining, rep
     </section>
     <div className="analysis-grid">
       <section className="qt-panel ranking-panel"><div className="panel-line"><span className="square-icon"><Icon name="bars" size={19}/></span><h3>{d.ranking.heading}</h3></div><p className="panel-intro">{d.ranking.description}</p>
+        {bestDistrict !== district && (
+          <button type="button" className={bestHasPlan ? 'ranking-open' : 'qt-secondary ranking-move'} onClick={onVisitBest}>
+            {(bestHasPlan ? d.ranking.open : d.ranking.move).replace('{district}', d.districts[bestDistrict])}
+          </button>
+        )}
         <ol className="rank-list">{ranked.map((item, index) => <li key={item.districtId}>
           <span className="rank-index">{numberFormatter(lang,0).format(index + 1)}</span>
           <div><b>{d.districts[item.districtId]}</b><small>{d.networks[item.network]}</small></div>

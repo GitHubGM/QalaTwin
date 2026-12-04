@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { calculate, districtIds, getDistrict, headroom, networks, objectTypes, rankDistricts, riskLevel, validateObject, type DistrictId, type Network, type ObjectType, type PlannedObject } from '../lib/calc';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import { socialNeeds } from '../lib/social';
+import { movePlan, type PlansByDistrict } from '../lib/plans';
 import { decodeScenario, encodeScenario, maxSharedObjects } from '../lib/share';
 import { getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
 import { BrandMark, Icon } from './Icons';
@@ -18,7 +19,7 @@ import './dashboard.css';
 import './theme.css';
 
 const emptyPlan: ReadonlyArray<PlannedObject & { id: number }> = [];
-type PlanByDistrict = Partial<Record<DistrictId, typeof emptyPlan>>;
+type PlanByDistrict = PlansByDistrict<PlannedObject & { id: number }>;
 type AnalysisState = { key: string; response?: AnalysisResponse; failed?: boolean };
 const peopleLabels = { residential: 'residents', school: 'pupils', mall: 'visitors' } as const;
 const housingExample: PlannedObject = { type: 'residential', floors: 12, people: 1200 };
@@ -193,6 +194,17 @@ export default function Dashboard() {
     });
   }
   const ranked = objects.length ? rankDistricts(objects) : [];
+  const bestDistrict = ranked[0]?.districtId;
+  const bestHasPlan = Boolean(bestDistrict && plans[bestDistrict]?.length);
+  function visitBestDistrict() {
+    if (!bestDistrict || bestDistrict === selected) return;
+    if (!bestHasPlan) {
+      setPlans(current => movePlan(current, selected, bestDistrict));
+      setMapStage('planned');
+    }
+    setSelected(bestDistrict);
+    showResults();
+  }
   return <div className="qt-app">
     <header className="topbar"><div className="qt-container masthead">
       <div className="brand"><BrandMark/><span>{d.brand.name}</span><i/><small>{d.brand.tagline}</small></div>
@@ -257,7 +269,7 @@ export default function Dashboard() {
           </div>
         </aside>
       </div>
-      {totalObjects > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} social={social} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork} shareUrl={shareUrl} onShare={()=>setLinked(true)}/>}
+      {totalObjects > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} social={social} ranked={ranked} bestHasPlan={bestHasPlan} onVisitBest={visitBestDistrict} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork} shareUrl={shareUrl} onShare={()=>setLinked(true)}/>}
     </main>
     {showMethod && <MethodDialog lang={lang} onLanguage={selectLang} onClose={()=>setShowMethod(false)}/>}
     <PrintReport lang={lang} district={selected} objects={objects} loads={loads} social={social} best={ranked[0]} analysis={active?.response} analysisFailed={status === 'error'}/>

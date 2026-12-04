@@ -1,8 +1,9 @@
 import { calculate, districtIds, districts, riskLevel } from "./calc.ts";
-import type { DistrictId, PlannedObject, Risk } from "./calc.ts";
+import type { DistrictId, Risk } from "./calc.ts";
 import { districtLocations } from "./locations.ts";
+import type { PlansByDistrict } from "./plans.ts";
 
-export type PlansByDistrict = Partial<Record<DistrictId, readonly PlannedObject[]>>;
+export type { PlansByDistrict } from "./plans.ts";
 export type UtilityLayer = "water" | "electricity";
 type Coordinate = readonly [number, number];
 
