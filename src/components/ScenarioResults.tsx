@@ -1,0 +1,72 @@
+import type { AnalysisResponse } from '../lib/ai-analysis';
+import { measureCatalog, networks, type DistrictId, type Loads, type RankedDistrict, type Risk } from '../lib/calc';
+import { getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
+import { Icon } from './Icons';
+
+export function RiskLabel({ risk, d }: { risk: Risk; d: Dictionary }) {
+  return <span className={'risk-label risk-' + risk}><i aria-hidden="true" />{d.risks[risk]}</span>;
+}
+
+export function DataNotice({ d }: { d: Dictionary }) {
+  return <span className="data-notice"><Icon name="info" size={15} />{d.common.dataNotice}</span>;
+}
+
+type ResultsProps = {
+  loads: Loads;
+  lang: Lang;
+  district: DistrictId;
+  ranked: RankedDistrict[];
+  remaining: number | null;
+  report?: AnalysisResponse;
+  aiStatus: 'loading' | 'error' | 'ready';
+  regenerate: () => void;
+};
+
+export default function ScenarioResults({ loads, lang, district, ranked, remaining, report, aiStatus, regenerate }: ResultsProps) {
+  const d = getDictionary(lang);
+  const fmt = numberFormatter(lang);
+  const pct = (n: number) => fmt.format(n) + d.common.percent;
+  const critical = networks.filter(n => report?.afterMeasures[n].risk === 'critical');
+  return <section className="scenario-results" id="scenario-results" aria-labelledby="result-heading">
+    <div className="results-heading"><div><span className="eyebrow"><Icon name="pin" size={14}/>{d.districts[district]}</span><h2 id="result-heading">{d.results.heading}</h2></div><DataNotice d={d}/></div>
+    <div className="qt-panel results-panel">
+      <table className="impact-table">
+        <thead><tr><th>{d.common.network}</th><th>{d.results.before}</th><th>{d.results.after}</th><th>{d.results.increase}</th><th>{d.results.risk}</th>{report && <th>{d.results.afterMeasures}</th>}</tr></thead>
+        <tbody>{networks.map(n => <tr key={n}>
+          <th scope="row"><span className="network-inline"><Icon name={n} />{d.networks[n]}</span></th>
+          <td data-label={d.results.before}>{pct(loads[n].before)}</td><td data-label={d.results.after}><strong>{pct(loads[n].after)}</strong></td>
+          <td data-label={d.results.increase}>+{pct(loads[n].increase)}</td><td data-label={d.results.risk}><RiskLabel d={d} risk={loads[n].risk}/></td>
+          {report && <td data-label={d.results.afterMeasures}><strong>{pct(report.afterMeasures[n].load)}</strong> <RiskLabel d={d} risk={report.afterMeasures[n].risk}/></td>}
+        </tr>)}</tbody>
+      </table>
+      {critical.length > 0 && <p className="alert-row"><Icon name="alert" />{d.results.stillCritical} · {critical.map(n => d.networks[n]).join(', ')}</p>}
+      {remaining !== null && <div className="result-headroom"><Icon name="person" size={21}/><div><strong>{d.results.headroom}</strong><small>{d.results.headroomHint}</small></div><b>{numberFormatter(lang, 0).format(remaining)}</b></div>}
+    </div>
+    <div className="analysis-grid">
+      <section className="qt-panel ranking-panel"><div className="panel-line"><span className="square-icon"><Icon name="bars" size={19}/></span><h3>{d.ranking.heading}</h3></div><p className="panel-intro">{d.ranking.description}</p>
+        <ol className="rank-list">{ranked.map((item, index) => <li key={item.districtId}>
+          <span className="rank-index">{numberFormatter(lang,0).format(index + 1)}</span>
+          <div><b>{d.districts[item.districtId]}</b><small>{d.networks[item.network]}</small></div>
+          <div className="rank-score"><b>{pct(item.maxLoad)}</b><RiskLabel risk={item.risk} d={d}/></div>
+        </li>)}</ol>
+      </section>
+      <section className="qt-panel analysis-panel" aria-labelledby="ai-heading">
+        <div className="panel-line"><span className="square-icon ai-icon"><Icon name="spark" size={19}/></span><h3 id="ai-heading">{d.ai.heading}</h3></div>
+        {aiStatus === 'loading' && <p className="ai-status" role="status"><span className="spinner"/>{d.ai.loading}</p>}
+        {aiStatus === 'error' && <div className="ai-status" role="status"><Icon name="info"/><span>{d.ai.unavailable}</span></div>}
+        {report && <div className="ai-prose">
+          <p>{report.report.summary}</p>
+          {report.report.bottlenecks.length > 0 && <><h4>{d.ai.bottlenecks}</h4><ul>{report.report.bottlenecks.map((item,i) => <li key={i}><b>{d.networks[item.network]}</b> <RiskLabel d={d} risk={item.severity}/> <p>{item.explanation}</p></li>)}</ul></>}
+          {report.report.measures.length > 0 && <><h4>{d.ai.measures}</h4><ul>{report.report.measures.map(item => {
+            const definition = measureCatalog[item.measureId];
+            const unit = definition.effect === 'capacity' ? d.units[definition.network] : d.common.percent;
+            return <li key={item.measureId}><b>{d.measureNames[item.measureId]} · {new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(item.amount)} {unit}</b><p>{item.reason}</p></li>;
+          })}</ul></>}
+          <h4>{d.ai.location}</h4><p>{report.report.locationAdvice}</p><h4>{d.ai.limitations}</h4><p>{report.report.limitations}</p>
+          <dl className="ai-metadata"><div><dt>{d.ai.model}</dt><dd>{report.model}</dd></div><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
+        </div>}
+        {aiStatus !== 'loading' && <button className="qt-secondary regen" type="button" onClick={regenerate}><Icon name="retry" size={16}/>{d.ai.regenerate}</button>}
+      </section>
+    </div>
+  </section>;
+}

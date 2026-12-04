@@ -1,0 +1,6 @@
+.project-description { margin-top: 10px; color: #36584f; font-size: .82rem; }
+.project-description summary { cursor: pointer; font-weight: 600; }
+.project-description textarea { display: block; width: 100%; resize: vertical; margin: 10px 0 7px; padding: 9px 11px; background: white; color: #183b31; line-height: 1.5; border: 1px solid #c8d3ce; border-radius: 6px; }
+.project-description button { border: 1px solid #becfc4; border-radius: 6px; padding: 6px 12px; background: #edf3ed; color: #234b3e; font-weight: 600; }
+.project-description p { margin: 7px 0 0; line-height: 1.45; }
+@media print { .project-description { display: none; } }

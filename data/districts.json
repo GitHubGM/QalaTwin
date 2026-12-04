@@ -1,0 +1,32 @@
+[
+  {
+    "id": "center",
+    "transport": { "current": 2100, "capacity": 2400 },
+    "water": { "current": 3200, "capacity": 4500 },
+    "electricity": { "current": 7.8, "capacity": 10 }
+  },
+  {
+    "id": "left_bank",
+    "transport": { "current": 1200, "capacity": 1800 },
+    "water": { "current": 1600, "capacity": 3000 },
+    "electricity": { "current": 4.4, "capacity": 8 }
+  },
+  {
+    "id": "merey",
+    "transport": { "current": 1050, "capacity": 1500 },
+    "water": { "current": 2750, "capacity": 3200 },
+    "electricity": { "current": 5.0, "capacity": 7 }
+  },
+  {
+    "id": "akmeshit",
+    "transport": { "current": 720, "capacity": 1200 },
+    "water": { "current": 1550, "capacity": 2400 },
+    "electricity": { "current": 5.2, "capacity": 6 }
+  },
+  {
+    "id": "tasboget",
+    "transport": { "current": 450, "capacity": 1000 },
+    "water": { "current": 1400, "capacity": 2000 },
+    "electricity": { "current": 3.1, "capacity": 5 }
+  }
+]

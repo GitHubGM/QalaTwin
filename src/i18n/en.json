@@ -1,0 +1,178 @@
+{
+  "brand": {
+    "name": "QalaTwin",
+    "tagline": "Urban planning"
+  },
+  "page": {
+    "location": "Qyzylorda, Kazakhstan",
+    "title": "QalaTwin · Qyzylorda infrastructure map",
+    "heading": "Infrastructure load map",
+    "description": "Explore district capacity and see how new developments affect city networks.",
+    "city": "Qyzylorda",
+    "country": "Kazakhstan",
+    "workspace": "Planning workspace",
+    "language": "Interface language",
+    "print": "Print report",
+    "printTitle": "Infrastructure planning report"
+  },
+  "common": {
+    "district": "District",
+    "districts": "Districts",
+    "capacity": "Capacity",
+    "current": "Current demand",
+    "network": "Network",
+    "networks": "Networks",
+    "dataNotice": "Synthetic data, not real measurements",
+    "close": "Close",
+    "people": "People",
+    "percent": "%",
+    "before": "Before",
+    "after": "After",
+    "afterMeasures": "After measures"
+  },
+  "districts": {
+    "center": "Center",
+    "left_bank": "Left Bank",
+    "merey": "Merey",
+    "akmeshit": "Akmeshit",
+    "tasboget": "Tasboget"
+  },
+  "networks": {
+    "transport": "Transport",
+    "water": "Water supply",
+    "electricity": "Electricity"
+  },
+  "types": {
+    "residential": "Residential complex",
+    "school": "School",
+    "mall": "Shopping center"
+  },
+  "risks": {
+    "normal": "Normal",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "units": {
+    "transport": "veh/h",
+    "water": "m³/day",
+    "electricity": "MW"
+  },
+  "map": {
+    "pointsInfo": "District locations",
+    "pointsNote": "Circles mark representative points. Center and Tasboget use OpenStreetMap. The other three points use published neighborhood addresses.",
+    "tilesUnavailable": "Street tiles unavailable · District points shown",
+    "heading": "City map",
+    "map": "Interactive map of Qyzylorda districts",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "reset": "Show all districts",
+    "legend": "Peak current load",
+    "select": "Select a district",
+    "guide": "Select a district to explore its networks.",
+    "loading": "Loading map…",
+    "attribution": "Map data"
+  },
+  "inspector": {
+    "heading": "District overview",
+    "subtitle": "Current network load",
+    "selected": "Selected district",
+    "peak": "Peak load",
+    "utilization": "Share of capacity used"
+  },
+  "form": {
+    "description": "Set the object’s size to calculate the additional demand.",
+    "heading": "Add object",
+    "type": "Object type",
+    "floors": "Floors",
+    "people": "People",
+    "calculate": "Calculate",
+    "add": "Add object",
+    "residents": "Residents",
+    "pupils": "Pupils",
+    "visitors": "Visitors per day",
+    "invalidFloors": "Enter a whole number from 1 to 25.",
+    "invalidPeople": "Enter a whole number from 1 to 10,000.",
+    "invalid": "Check the object type, floors and number of people."
+  },
+  "plan": {
+    "heading": "Development plan",
+    "objects": "Planned objects",
+    "empty": "Add an object to calculate its impact.",
+    "remove": "Remove object",
+    "floors": "Floors",
+    "people": "People"
+  },
+  "results": {
+    "heading": "Network impact",
+    "before": "Before",
+    "after": "After",
+    "afterMeasures": "After measures",
+    "increase": "Demand increase",
+    "risk": "Risk level",
+    "bottleneck": "Bottleneck",
+    "headroom": "Additional people within the 90% limit",
+    "headroomHint": "For the selected type and floor count, after all planned objects.",
+    "stillCritical": "Still critical after measures"
+  },
+  "ai": {
+    "heading": "AI recommendation",
+    "generate": "Analyze plan",
+    "regenerate": "Regenerate",
+    "loading": "Analyzing district and plan…",
+    "unavailable": "AI analysis unavailable. Try again.",
+    "bottlenecks": "Bottlenecks",
+    "measures": "Proposed measures",
+    "location": "Location advice",
+    "limitations": "Limitations",
+    "model": "Model",
+    "generatedAt": "Generated",
+    "duration": "Generation time",
+    "seconds": "s"
+  },
+  "measureNames": {
+    "road_capacity": "Increase road capacity",
+    "bus_route": "Add a bus route",
+    "water_main": "Expand the water main",
+    "water_saving": "Reduce water demand",
+    "substation": "Expand substation capacity",
+    "energy_efficiency": "Improve energy efficiency"
+  },
+  "ranking": {
+    "heading": "Where should I build it?",
+    "description": "The same plan in all five districts, ranked by lowest peak load after construction.",
+    "rank": "Rank",
+    "peak": "Peak load after construction",
+    "limiting": "Limiting network",
+    "best": "Lowest peak load"
+  },
+  "method": {
+    "heading": "How it’s calculated",
+    "assumptions": "Coefficients are illustrative assumptions, not official norms.",
+    "added": "Added demand = people × coefficient. Demand from all planned objects is summed.",
+    "loads": "Before = current demand ÷ capacity × 100. After = (current + added demand) ÷ capacity × 100.",
+    "increase": "Increase = added demand ÷ current demand × 100.",
+    "electricity": "Above five floors, multiply added electricity demand by 1.1 for lifts and pumps. Divide kW by 1,000 to get MW.",
+    "risk": "Below 75% is normal. From 75% to 90% inclusive is high. Above 90% is critical. Risk uses unrounded values.",
+    "headroom": "For each network, divide its remaining capacity below the 90% limit by the extra demand per person and round down. Use the smallest result, with zero as the minimum.",
+    "measures": "Capacity measures increase the network capacity. Savings reduce only the new demand. The calculator checks the resulting loads.",
+    "coefficients": "Demand per person",
+    "kw": "kW"
+  },
+  "parse": {
+    "toggle": "Describe a project",
+    "action": "Fill form",
+    "empty": "Describe the project type, floors or number of people.",
+    "unavailable": "AI analysis unavailable. Try again.",
+    "heading": "Describe an object",
+    "placeholder": "For example, a 9-storey home for 600 people on the left bank",
+    "submit": "Fill form with AI",
+    "loading": "Reading description…",
+    "review": "Review the suggested values, then calculate.",
+    "invalid": "Describe the object type, floors and people."
+  },
+  "language": {
+    "kk": "ҚАЗ",
+    "ru": "РУС",
+    "en": "ENG"
+  }
+}
