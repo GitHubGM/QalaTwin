@@ -23,6 +23,22 @@ Run the Center housing example, open **Water pipes**, and select **Current** and
 
 Each utility branch sums the demand and assumed capacities of the areas it supplies. Width indicates how many areas depend on it, and color shows utilization for the selected scenario. The routes are schematic. The junctions use uniform arrivals, empty starting queues and a repeating 60-second signal over five simulated minutes. Changing a setting recalculates the queues from the start so you can compare the same moment under two scenarios. The traffic load indicator shows the busier approach relative to its share of green time.
 
+### Forecast, 3D and other views
+
+| Feature | How to use it |
+| --- | --- |
+| Forecast timeline | Under the map, press **Play** or drag the slider to project every district's load year by year up to 14 years ahead. Demand grows by 3% a year for transport, 2% for water and 4% for electricity, applied to current demand. Tick **With plan** to include the planned buildings. The counter shows how many districts are critical in that year. |
+| Living networks | Water and power routes show their flow, moving faster when a branch is under high or critical load. A district ripples when its load changes. |
+| 3D view | Press **3D** above the map to replace the 2D map with a 3D city in MapLibre GL, using OpenFreeMap vector tiles with OpenStreetMap buildings. Markers, labels, plans and map layers behave as in 2D. Planned buildings go up storey by storey: site fence and foundation, the structure with a crane, then the district's risk colour. |
+| Describe a project | In the form, open **Describe a project**. Type a description, press **Speak** to dictate it in Kazakh, Russian or English, or choose **Project PDF** to read a project passport. The browser extracts the text of the first three pages with the bundled [pdf.js](public/vendor/pdfjs) and the AI fills in the form for review. **Sample passport** loads a fictional passport for testing. Dictation uses the browser's speech recognition, which sends the recording to the browser's speech service. Chrome and Edge support it. |
+| City indicators and load statistics | Tiles under the map summarise critical districts, peak load, the selected district's 24-hour curve, people in the plan, school places and years until critical load. The **Load statistics** panel shows each network by hour, weekday, month and season, without and with the plan. |
+| Dark and light theme | The sun and moon button in the header switches themes. Dark is the default. `?theme=light` or `?theme=dark` in the URL sets the theme, and the choice is saved on the device. Printing always uses the light layout. |
+| Akimat brief | The print button produces a one-page brief for the city administration with the district, the plan, the loads before and after, the measures, the AI conclusion and signature lines. |
+
+The time profiles in [src/lib/temporal.ts](src/lib/temporal.ts) are illustrative. They model Kyzylorda's summer heat (air conditioning and water), weekday rush hours, school summer holidays and mall evenings. Without a plan, the annual peak equals the current load used elsewhere in the app. With a plan, the statistics peak can be slightly lower than the calculator's figure because a new building's busiest hour does not always coincide with the network's.
+
+The 3D building sites in [src/lib/build-sites.ts](src/lib/build-sites.ts) were chosen from OpenFreeMap vector tiles (OpenMapTiles schema, zoom 14, OpenStreetMap data, December 2026). Each footprint plus 3 m is clear of buildings, streets, railways, water and sports or burial grounds, as close to the district point as possible. Tasboget has no free 80 × 80 m plot within 800 m, so a shopping center planned there uses the least obstructed site. Map data © OpenStreetMap contributors, tiles by [OpenFreeMap](https://openfreemap.org).
+
 ### Hospitals, clinics, schools and kindergartens
 
 The district and utility inspectors read a bundled [facility snapshot](data/facilities.json). Each facility counts once under its nearest district marker. A water or power branch sums the facilities assigned to the districts downstream, including its own district. The AI receives those counts and the modelled risks for the submitted plan so it can give higher priority to critical utilities serving hospitals. Map coverage can be incomplete. Confirming an individual building’s utility connections requires records from the utility.
@@ -134,7 +150,7 @@ For a 12-floor residential complex with 1,200 residents, the calculated increase
 
 ## Architecture and AI
 
-The Next.js App Router serves a TypeScript and Tailwind CSS interface. A clean installation uses React Leaflet with OpenStreetMap street tiles. The production build prints the selected map engine. District markers, schematic networks and planning controls also work when street tiles are unavailable.
+The Next.js App Router serves a TypeScript and Tailwind CSS interface. A clean installation uses React Leaflet with OpenStreetMap street tiles. The 3D view loads MapLibre GL JS 5.24.1 from the jsDelivr CDN and the OpenFreeMap Liberty style on demand. The production build prints the selected map engine. District markers, schematic networks and planning controls also work when street tiles are unavailable.
 
 Each circle marks a representative point from OpenStreetMap or a published local map. The coordinates, landmark names and source links are recorded in [src/lib/locations.ts](src/lib/locations.ts).
 
@@ -148,7 +164,7 @@ The model is asked to prefer the lowest-cost set that brings all loads to 90% or
 
 A model call allows up to two local attempts. Invalid or truncated output triggers a correction. With cloud fallback enabled, a local connection error or timeout switches directly to the cloud, which gets up to two attempts. Each attempt has a 30-second timeout within a 95-second request deadline. If all attempts fail, both AI endpoints return HTTP 503 with `{"error":"ai_unavailable"}`. The dashboard reports the outage and the calculated results and ranking remain available. The form uses `POST /api/parse` to extract building details from a description for the user to review.
 
-Plans are held in the browser tab for the current session. Refreshing clears them. Language preference is saved on the device. Ollama configuration is server-side. Local model documentation is available in the [Ollama API reference](https://docs.ollama.com/api/chat) and [structured output guide](https://docs.ollama.com/capabilities/structured-outputs).
+Plans are held in the browser tab for the current session. Refreshing clears them. Language and theme preferences are saved on the device. Ollama configuration is server-side. Local model documentation is available in the [Ollama API reference](https://docs.ollama.com/api/chat) and [structured output guide](https://docs.ollama.com/capabilities/structured-outputs).
 
 ## Verification and next steps
 
@@ -158,9 +174,9 @@ The next step toward operational planning is to agree on measured district deman
 
 ## Team & roles
 
-- [Name] — [role]
-- [Name] — [role]
-- [Name] — [role]
+- Galymzhan — full-stack development
+- Askhat — technology stack and pitching
+- Laura — design
 
 ## District map references
 
