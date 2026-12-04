@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { calculate, districtIds, getDistrict, headroom, networks, objectTypes, rankDistricts, riskLevel, validateObject, type DistrictId, type Network, type ObjectType, type PlannedObject } from '../lib/calc';
 import type { AnalysisResponse } from '../lib/ai-analysis';
+import { socialNeeds } from '../lib/social';
 import { getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
 import { BrandMark, Icon } from './Icons';
 import ScenarioResults, { DataNotice, RiskLabel } from './ScenarioResults';
@@ -55,6 +56,7 @@ export default function Dashboard() {
   const district = getDistrict(selected);
   const objects = plans[selected] ?? emptyPlan;
   const loads = calculate(district, objects);
+  const social = socialNeeds(objects);
   const baselinePeak = Math.max(...networks.map(n => loads[n].before));
   const floorNumber = Number(floors);
   const peopleNumber = Number(people);
@@ -207,9 +209,9 @@ export default function Dashboard() {
           </div>
         </aside>
       </div>
-      {objects.length > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork}/>}
+      {objects.length > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} social={social} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork}/>}
     </main>
     {showMethod && <MethodDialog lang={lang} onLanguage={selectLang} onClose={()=>setShowMethod(false)}/>}
-    <PrintReport lang={lang} district={selected} objects={objects} loads={loads} best={ranked[0]} analysis={active?.response} analysisFailed={status === 'error'}/>
+    <PrintReport lang={lang} district={selected} objects={objects} loads={loads} social={social} best={ranked[0]} analysis={active?.response} analysisFailed={status === 'error'}/>
   </div>;
 }

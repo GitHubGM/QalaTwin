@@ -66,6 +66,7 @@ test("analysis accepts scenario inputs only and rejects forged calculations", as
   for (const invalid of [
     { ...plan, loads: {} },
     { ...plan, selectedDistrictRisks: { water: "normal" } },
+    { ...plan, socialNeeds: { schoolPlacesBalance: 1000 } },
     { ...plan, districtId: "unknown" },
     { ...plan, lang: "fr" },
     { ...plan, objects: [{ ...plan.objects[0], floors: 3.5 }] },
@@ -156,8 +157,13 @@ test("the Center housing schema rules out both incorrect bottleneck combinations
   assert.equal(schema.safeParse(second).success, false);
   assert.equal(schema.safeParse(centerReport("high", "critical")).success, false);
   assert.equal(schema.safeParse(correct).success, true);
-  assert.deepEqual(JSON.parse(initial.messages[1].content).selectedDistrictRisks, {
+  const facts = JSON.parse(initial.messages[1].content);
+  assert.deepEqual(facts.selectedDistrictRisks, {
     transport: "critical", water: "high", electricity: "high",
+  });
+  assert.deepEqual(facts.socialNeeds, {
+    residents: 1200, schoolPlacesRequired: 216, kindergartenPlacesRequired: 120,
+    schoolPlacesPlanned: 0, schoolPlacesBalance: -216,
   });
   const result: AnalysisResponse = await res.json();
   assert.deepEqual(result.report, correct);

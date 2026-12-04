@@ -181,6 +181,16 @@
     "bottleneck": "Bottleneck",
     "headroom": "Additional people within the 90% limit",
     "headroomHint": "For the selected type and floor count, after all planned objects.",
+    "socialTitle": "Social infrastructure",
+    "socialSchoolRequired": "School places required",
+    "socialKindergartenRequired": "Kindergarten places required",
+    "socialSchoolPlanned": "School places in the plan",
+    "socialBalance": "School place balance",
+    "socialDeficit": "Shortfall",
+    "socialSurplus": "Surplus",
+    "socialBalanced": "Balanced",
+    "socialNorm": "Illustrative estimate using Almaty’s reference norm of 180 school places and 100 kindergarten places per 1,000 new residents.",
+    "socialPrint": "Almaty reference (illustrative) · School places needed {school} · Kindergarten places needed {kindergarten} · School places planned {planned} · Balance {balance}",
     "stillCritical": "Still critical after measures",
     "highest": "Highest projected network load",
     "guide": "Before and after show the share of capacity used. Demand increase compares the extra demand with current use. Above 90% of capacity, a network is marked critical."
@@ -240,6 +250,8 @@
     "headroom": "For each network, divide its remaining capacity below the 90% limit by the extra demand per person and round down. Use the smallest result, with zero as the minimum.",
     "measures": "Capacity measures increase the network capacity. Savings reduce only the new demand. The calculator checks the resulting loads.",
     "coefficients": "Demand per person",
+    "socialCalculation": "We count residents of all planned homes and round each requirement up to a whole place. We subtract required school places from planned school places. A negative balance shows the shortfall. Vacancies in existing district schools are outside this estimate.",
+    "socialSource": "City of Almaty’s explanation",
     "kw": "kW"
   },
   "parse": {

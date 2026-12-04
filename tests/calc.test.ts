@@ -7,9 +7,39 @@ import {
 import type { PlannedObject } from "../src/lib/calc.ts";
 import { dictionaries } from "../src/i18n/index.ts";
 import { districtLocations } from "../src/lib/locations.ts";
+import { socialNeeds } from "../src/lib/social.ts";
 
 const housing: PlannedObject = { type: "residential", floors: 12, people: 1200 };
 const mall: PlannedObject = { type: "mall", floors: 3, people: 3000 };
+
+test("1,200 residents require 216 school places and 120 kindergarten places", () => {
+  assert.deepEqual(socialNeeds([housing]), {
+    residents: 1200, schoolPlacesRequired: 216, kindergartenPlacesRequired: 120,
+    schoolPlacesPlanned: 0, schoolPlacesBalance: -216,
+  });
+});
+
+test("300 planned school places give a surplus of 84 without increasing the resident count", () => {
+  assert.deepEqual(socialNeeds([housing, { type: "school", floors: 3, people: 300 }]), {
+    residents: 1200, schoolPlacesRequired: 216, kindergartenPlacesRequired: 120,
+    schoolPlacesPlanned: 300, schoolPlacesBalance: 84,
+  });
+});
+
+test("malls add no residents or education places", () => {
+  assert.deepEqual(socialNeeds([mall]), {
+    residents: 0, schoolPlacesRequired: 0, kindergartenPlacesRequired: 0,
+    schoolPlacesPlanned: 0, schoolPlacesBalance: 0,
+  });
+});
+
+test("required places round up once after summing all residential buildings", () => {
+  const buildings = [{ ...housing, people: 1 }, { ...housing, people: 1 }];
+  assert.deepEqual(socialNeeds(buildings), {
+    residents: 2, schoolPlacesRequired: 1, kindergartenPlacesRequired: 1,
+    schoolPlacesPlanned: 0, schoolPlacesBalance: -1,
+  });
+});
 
 test("every planning area is selectable, sourced, localized and ranked once", () => {
   const expected = [...districtIds].sort();

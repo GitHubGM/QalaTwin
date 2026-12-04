@@ -232,6 +232,7 @@
   .print-report h1{font:28pt/1.1 Georgia,serif;margin:14pt 0 5pt;}
   .print-report h2{font-size:16pt;margin:13pt 0 5pt;}
   .print-report p,.print-report .data-notice{margin:6pt 0;}
+  .print-social{break-inside:avoid;}
   .print-report th,.print-report td{padding:6pt 4pt;border-bottom:1px solid #b6c1b8;vertical-align:top;}
   .print-report table{margin:12pt 0;}
   .print-report caption{text-align:left;font-size:12pt;font-weight:650;margin-bottom:3pt;}

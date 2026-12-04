@@ -1,4 +1,5 @@
 import type { AnalysisResponse } from '../lib/ai-analysis';
+import type { SocialNeeds } from '../lib/social';
 import { measureCatalog, networks, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
 import { getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
@@ -25,6 +26,7 @@ export function MeasureEstimate({ estimate, lang }: { estimate: AnalysisResponse
 
 type ResultsProps = {
   loads: Loads;
+  social: SocialNeeds;
   lang: Lang;
   district: DistrictId;
   ranked: RankedDistrict[];
@@ -35,9 +37,13 @@ type ResultsProps = {
   onInspectNetwork: (network: Network) => void;
 };
 
-export default function ScenarioResults({ loads, lang, district, ranked, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
+export default function ScenarioResults({ loads, social, lang, district, ranked, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
   const d = getDictionary(lang);
   const fmt = numberFormatter(lang);
+  const integer = numberFormatter(lang, 0);
+  const signed = new Intl.NumberFormat(lang, { signDisplay: 'exceptZero' });
+  const balance = social.schoolPlacesBalance;
+  const balanceLabel = balance < 0 ? d.results.socialDeficit : balance > 0 ? d.results.socialSurplus : d.results.socialBalanced;
   const pct = (n: number) => fmt.format(n) + d.common.percent;
   const critical = networks.filter(n => report?.afterMeasures[n].risk === 'critical');
   const limiting = ranked.find(item => item.districtId === district)?.network;
@@ -64,6 +70,24 @@ export default function ScenarioResults({ loads, lang, district, ranked, remaini
       {critical.length > 0 && <p className="alert-row"><Icon name="alert" />{d.results.stillCritical} · {critical.map(n => d.networks[n]).join(', ')}</p>}
       {remaining !== null && <div className="result-headroom"><Icon name="person" size={21}/><div><strong>{d.results.headroom}</strong><small>{d.results.headroomHint}</small></div><b>{numberFormatter(lang, 0).format(remaining)}</b></div>}
     </div>
+    <section className="qt-panel social-panel" aria-labelledby="social-heading">
+      <div className="panel-line">
+        <span className="square-icon"><Icon name="school" size={19}/></span>
+        <h3 id="social-heading">{d.results.socialTitle}</h3>
+      </div>
+      <dl className="social-metrics">
+        <div><dt>{d.results.socialSchoolRequired}</dt><dd>{integer.format(social.schoolPlacesRequired)}</dd></div>
+        <div><dt>{d.results.socialKindergartenRequired}</dt><dd>{integer.format(social.kindergartenPlacesRequired)}</dd></div>
+        <div><dt>{d.results.socialSchoolPlanned}</dt><dd>{integer.format(social.schoolPlacesPlanned)}</dd></div>
+        <div>
+          <dt>{d.results.socialBalance}</dt>
+          <dd><span className={'risk-label risk-' + (balance < 0 ? 'critical' : 'normal')}>
+            <i aria-hidden="true"/>{balanceLabel} {signed.format(balance)}
+          </span></dd>
+        </div>
+      </dl>
+      <p className="data-notice"><Icon name="info" size={15}/>{d.results.socialNorm}</p>
+    </section>
     <div className="analysis-grid">
       <section className="qt-panel ranking-panel"><div className="panel-line"><span className="square-icon"><Icon name="bars" size={19}/></span><h3>{d.ranking.heading}</h3></div><p className="panel-intro">{d.ranking.description}</p>
         <ol className="rank-list">{ranked.map((item, index) => <li key={item.districtId}>

@@ -531,4 +531,25 @@
   .qt-app .risk-label { padding: 1px 7px 1px 6px; }
 }
 
+.qt-app .social-panel { margin-top: 18px; padding: 18px; }
+.qt-app .social-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.qt-app .social-metrics dt { color: var(--sub); font-size: 13px; }
+.qt-app .social-metrics dd { margin: 4px 0 0; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.qt-app .social-panel .data-notice svg { flex-shrink: 0; }
+
+@media (max-width: 760px) {
+  .qt-app .social-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .qt-app .social-panel { padding: 14px; }
+  .qt-app .social-metrics { grid-template-columns: 1fr; gap: 6px; }
+  .qt-app .social-metrics > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .qt-app .social-metrics dd { margin: 0; font-size: 17px; }
+}
+
 }

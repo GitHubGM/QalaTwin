@@ -1,6 +1,7 @@
 import { getDictionary, numberFormatter, type Lang } from "../i18n";
 import { networks, objectTypes, type DistrictId, type Loads, type PlannedObject, type RankedDistrict } from "../lib/calc";
 import type { AnalysisResponse } from "../lib/ai-analysis";
+import type { SocialNeeds } from "../lib/social";
 import { BrandMark } from "./Icons";
 import { DataNotice, MeasureEstimate } from "./ScenarioResults";
 
@@ -9,17 +10,19 @@ interface PrintReportProps {
   district: DistrictId;
   objects: readonly PlannedObject[];
   loads: Loads;
+  social: SocialNeeds;
   best?: RankedDistrict;
   analysis?: AnalysisResponse;
   analysisFailed: boolean;
 }
 
 export default function PrintReport({
-  lang, district, objects, loads, best, analysis, analysisFailed,
+  lang, district, objects, loads, social, best, analysis, analysisFailed,
 }: PrintReportProps) {
   const d = getDictionary(lang);
   const decimal = numberFormatter(lang);
   const integer = numberFormatter(lang, 0);
+  const signed = new Intl.NumberFormat(lang, { signDisplay: "exceptZero" });
   const percent = (value: number) => decimal.format(value) + d.common.percent;
   const groups = objectTypes.flatMap(type => {
     const group = objects.filter(object => object.type === type);
@@ -70,6 +73,11 @@ export default function PrintReport({
         ))}</tbody>
       </table>
       {best && <p><b>{d.ranking.best}</b> · {d.districts[best.districtId]} · {percent(best.maxLoad)}</p>}
+      {objects.length > 0 && <p className="print-social">{d.results.socialPrint
+        .replace('{school}', integer.format(social.schoolPlacesRequired))
+        .replace('{kindergarten}', integer.format(social.kindergartenPlacesRequired))
+        .replace('{planned}', integer.format(social.schoolPlacesPlanned))
+        .replace('{balance}', signed.format(social.schoolPlacesBalance))}</p>}
       {analysis ? (
         <>
           <h2>{d.ai.heading}</h2>
