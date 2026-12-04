@@ -560,4 +560,12 @@
   .qt-app .forecast-pair { text-align: end; }
 }
 
+.qt-app .results-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; max-width: 100%; }
+.qt-app .scenario-share { display: grid; gap: 4px; justify-items: start; max-width: min(100%, 24rem); }
+.qt-app .scenario-share [role="status"]:empty { margin: 0; padding: 0; border: 0; }
+.qt-app .scenario-share input {
+  width: 100%; min-width: 0; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 6px;
+  background: var(--paper); color: var(--ink); font: inherit;
+}
+
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { calculate, districtIds, getDistrict, headroom, networks, objectTypes, rankDistricts, riskLevel, validateObject, type DistrictId, type Network, type ObjectType, type PlannedObject } from '../lib/calc';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import { socialNeeds } from '../lib/social';
+import { decodeScenario, encodeScenario, maxSharedObjects } from '../lib/share';
 import { getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
 import { BrandMark, Icon } from './Icons';
 import ScenarioResults, { DataNotice, RiskLabel } from './ScenarioResults';
@@ -27,14 +28,19 @@ function matchesHousingExample(object: PlannedObject) {
 }
 
 function showResults() {
-  requestAnimationFrame(() => {
-    const section = document.getElementById('scenario-results');
-    section?.focus({ preventScroll: true });
-    section?.scrollIntoView({
-      block: 'start',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
+  const section = document.getElementById('scenario-results');
+  section?.focus({ preventScroll: true });
+  section?.scrollIntoView({
+    block: 'start',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
   });
+}
+
+function scenarioUrl(page: string, lang: Lang, hash: string) {
+  const url = new URL(page);
+  url.searchParams.set('lang', lang);
+  url.hash = hash;
+  return url.href;
 }
 
 export default function Dashboard() {
@@ -48,6 +54,9 @@ export default function Dashboard() {
   const [people, setPeople] = useState('1200');
   const [validated, setValidated] = useState(false);
   const [plans, setPlans] = useState<PlanByDistrict>({});
+  const [pageAddress, setPageAddress] = useState('');
+  const [linked, setLinked] = useState(false);
+  const scrollOnRestore = useRef(false);
   const [analysis, setAnalysis] = useState<AnalysisState>();
   const [generation, setGeneration] = useState(0);
   const [showMethod, setShowMethod] = useState(false);
@@ -55,6 +64,10 @@ export default function Dashboard() {
   const d = getDictionary(lang);
   const district = getDistrict(selected);
   const objects = plans[selected] ?? emptyPlan;
+  const totalObjects = Object.values(plans).reduce((total, entries) => total + entries.length, 0);
+  const shareUrl = pageAddress && totalObjects <= maxSharedObjects
+    ? scenarioUrl(pageAddress, lang, encodeScenario(selected, plans))
+    : null;
   const loads = calculate(district, objects);
   const social = socialNeeds(objects);
   const baselinePeak = Math.max(...networks.map(n => loads[n].before));
@@ -76,7 +89,42 @@ export default function Dashboard() {
     let saved = null;
     try { saved = localStorage.getItem(languageKey); } catch {}
     setLang(resolveLanguage(window.location.search,saved));
+
+    function restoreScenario() {
+      const url = new URL(window.location.href);
+      const districtParam = new URLSearchParams(url.hash.slice(1)).get('d');
+      const shared = decodeScenario(url.hash);
+      setPageAddress(url.href);
+      if (!districtIds.some(id => id === districtParam) && !Object.keys(shared.plans).length) {
+        setLinked(false);
+        return;
+      }
+      const restored: PlanByDistrict = {};
+      for (const id of districtIds) {
+        const entries = shared.plans[id];
+        if (entries?.length) restored[id] = entries.map(entry => ({ ...entry, id: ++nextId.current }));
+      }
+      scrollOnRestore.current = Object.keys(restored).length > 0;
+      setSelected(shared.selected);
+      setPlans(restored);
+      setLinked(true);
+    }
+    restoreScenario();
+    window.addEventListener('hashchange', restoreScenario);
+    return () => window.removeEventListener('hashchange', restoreScenario);
   }, []);
+  useEffect(() => {
+    if (!scrollOnRestore.current || !totalObjects) return;
+    scrollOnRestore.current = false;
+    showResults();
+  }, [plans, totalObjects]);
+  useEffect(() => {
+    if (!linked) return;
+    const url = new URL(window.location.href);
+    if (!shareUrl) url.hash = '';
+    const address = shareUrl ?? url.href;
+    if (address !== window.location.href) window.history.replaceState(window.history.state, '', address);
+  }, [linked, shareUrl]);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = getDictionary(lang).page.title;
@@ -118,7 +166,7 @@ export default function Dashboard() {
     const item = {...proposal,id:++nextId.current};
     setPlans(old => ({...old,[selected]:[...(old[selected] ?? []),item]}));
     setValidated(false);
-    showResults();
+    requestAnimationFrame(showResults);
   }
   function runHousingExample() {
     const item = { ...housingExample, id: ++nextId.current };
@@ -127,7 +175,7 @@ export default function Dashboard() {
       return centerPlan.some(matchesHousingExample) ? previous : { ...previous, center: [...centerPlan, item] };
     });
     applyParsed(housingExample, 'center');
-    showResults();
+    requestAnimationFrame(showResults);
   }
   function applyParsed(object: Partial<PlannedObject>, districtId?: DistrictId) {
     if (districtId) setSelected(districtId);
@@ -209,7 +257,7 @@ export default function Dashboard() {
           </div>
         </aside>
       </div>
-      {objects.length > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} social={social} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork}/>}
+      {totalObjects > 0 && <ScenarioResults lang={lang} district={selected} loads={loads} social={social} ranked={ranked} remaining={remaining} report={active?.response} aiStatus={status} regenerate={()=>setGeneration(v=>v+1)} onInspectNetwork={inspectNetwork} shareUrl={shareUrl} onShare={()=>setLinked(true)}/>}
     </main>
     {showMethod && <MethodDialog lang={lang} onLanguage={selectLang} onClose={()=>setShowMethod(false)}/>}
     <PrintReport lang={lang} district={selected} objects={objects} loads={loads} social={social} best={ranked[0]} analysis={active?.response} analysisFailed={status === 'error'}/>

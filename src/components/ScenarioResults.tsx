@@ -3,6 +3,7 @@ import type { SocialNeeds } from '../lib/social';
 import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
 import { getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
+import ScenarioShare from './ScenarioShare';
 
 export function RiskLabel({ risk, d }: { risk: Risk; d: Dictionary }) {
   return <span className={'risk-label risk-' + risk}><i aria-hidden="true" />{d.risks[risk]}</span>;
@@ -54,9 +55,23 @@ type ResultsProps = {
   aiStatus: 'loading' | 'error' | 'ready';
   regenerate: () => void;
   onInspectNetwork: (network: Network) => void;
+  shareUrl: string | null;
+  onShare: () => void;
 };
 
-export default function ScenarioResults({ loads, social, lang, district, ranked, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
+export default function ScenarioResults(props: ResultsProps) {
+  const { lang, district, ranked, shareUrl, onShare } = props;
+  const d = getDictionary(lang);
+  return <section className="scenario-results" id="scenario-results" tabIndex={-1} aria-labelledby="result-heading">
+    <div className="results-heading">
+      <div><span className="eyebrow"><Icon name="pin" size={14}/>{d.districts[district]}</span><h2 id="result-heading">{d.results.heading}</h2></div>
+      <div className="results-actions"><DataNotice d={d}/><ScenarioShare lang={lang} url={shareUrl} onShare={onShare}/></div>
+    </div>
+    {ranked.length > 0 ? <DistrictResults {...props}/> : <p className="qt-panel impact-guide">{d.plan.empty}</p>}
+  </section>;
+}
+
+function DistrictResults({ loads, social, lang, district, ranked, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
   const d = getDictionary(lang);
   const fmt = numberFormatter(lang);
   const integer = numberFormatter(lang, 0);
@@ -79,8 +94,7 @@ export default function ScenarioResults({ loads, social, lang, district, ranked,
     return d.results.forecastInYears.replace('{duration}', formatDuration(year));
   }
   const earlier = limiting && earlierOverload(forecast, limiting, formatDuration, d);
-  return <section className="scenario-results" id="scenario-results" tabIndex={-1} aria-labelledby="result-heading">
-    <div className="results-heading"><div><span className="eyebrow"><Icon name="pin" size={14}/>{d.districts[district]}</span><h2 id="result-heading">{d.results.heading}</h2></div><DataNotice d={d}/></div>
+  return <>
     <div className="qt-panel results-panel">
       {limiting && <div className="impact-highlight">
         <div><span>{d.results.highest}</span><strong><Icon name={limiting}/>{d.networks[limiting]}</strong></div>
@@ -174,5 +188,5 @@ export default function ScenarioResults({ loads, social, lang, district, ranked,
         {aiStatus !== 'loading' && <button className="qt-secondary regen" type="button" onClick={regenerate}><Icon name="retry" size={16}/>{d.ai.regenerate}</button>}
       </section>
     </div>
-  </section>;
+  </>;
 }

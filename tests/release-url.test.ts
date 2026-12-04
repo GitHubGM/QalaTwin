@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const { publicUrl, publishRelease, replaceReleaseBlock } = await import(
   new URL('../scripts/release-url.mjs', import.meta.url).href
@@ -43,4 +46,25 @@ test('release writes a scannable SVG structure and makes repeated updates idempo
   assert.equal(await publishRelease(url, directory), first);
   assert.equal(await readFile(readme, 'utf8'), text);
   assert.notEqual(await publishRelease('https://[2606:4700:4700::1111]/', directory), first);
+});
+
+test('scenario QR encodes the full URL and writes only the scenario asset', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'qalatwin-scenario-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL('../scripts/scenario-qr.mjs', import.meta.url));
+  const run = (url: string) => promisify(execFile)(process.execPath, [cli, url], { cwd: directory });
+  const url = 'https://maps.qala.kz:8443/?lang=kk#d=center&p=center:r12x1200';
+  const asset = join(directory, 'public', 'scenario-qr.svg');
+  await writeFile(join(directory, 'README.md'), markers);
+  await run(url);
+  const svg = await readFile(asset, 'utf8');
+  assert.deepEqual(await readdir(join(directory, 'public')), ['scenario-qr.svg']);
+  assert.equal(await readFile(join(directory, 'README.md'), 'utf8'), markers);
+  assert.equal(svg, await readFile(join(directory, await publishRelease(url, directory)), 'utf8'));
+  await run(url.replace('1200', '1201'));
+  assert.notEqual(await readFile(asset, 'utf8'), svg);
+  await run('http://localhost:3000/?lang=kk#d=merey&p=merey:m3x3000');
+  const localSvg = await readFile(asset, 'utf8');
+  await assert.rejects(run('file:///scenario'));
+  assert.equal(await readFile(asset, 'utf8'), localSvg);
 });

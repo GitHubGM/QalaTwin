@@ -17,11 +17,16 @@ for (const [prefix, bits] of [
   ['::', 127], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8],
 ]) privateAddresses.addSubnet(prefix, bits, 'ipv6');
 
-export function publicUrl(input) {
+export function httpUrl(input) {
   const url = new URL(input);
   if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
-    throw new Error('Use a public HTTP or HTTPS URL without embedded credentials.');
+    throw new Error('Use an HTTP or HTTPS URL without embedded credentials.');
   }
+  return url;
+}
+
+export function publicUrl(input) {
+  const url = httpUrl(input);
   const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
   const family = isIP(host);
   if (family && privateAddresses.check(host, family === 4 ? 'ipv4' : 'ipv6')) {
@@ -71,6 +76,12 @@ async function writeAtomic(file, content) {
   }
 }
 
+export async function writeQrSvg(url, destination) {
+  const svg = await qrSvg(url);
+  await mkdir(dirname(destination), { recursive: true });
+  await writeAtomic(destination, svg);
+}
+
 export async function publishRelease(input, root = process.cwd()) {
   const url = publicUrl(input);
   const digest = createHash('sha256').update(url).digest('hex').slice(0, 16);
@@ -78,11 +89,8 @@ export async function publishRelease(input, root = process.cwd()) {
   const readmePath = join(root, 'README.md');
   const original = await readFile(readmePath, 'utf8');
   const updated = replaceReleaseBlock(original, url, asset);
-  const svg = await qrSvg(url);
-  const destination = join(root, asset);
-  await mkdir(dirname(destination), { recursive: true });
   // The README can only point to an asset that already exists, including on a retry.
-  await writeAtomic(destination, svg);
+  await writeQrSvg(url, join(root, asset));
   if (original !== updated) await writeAtomic(readmePath, updated);
   return asset;
 }
