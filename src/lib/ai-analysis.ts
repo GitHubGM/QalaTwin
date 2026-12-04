@@ -26,13 +26,14 @@ export const analysisRequestSchema = z.strictObject({
 });
 
 const prose = z.string().trim().min(1);
+const bottleneckSchema = z.strictObject({
+  network: z.enum(networks),
+  severity: z.enum(["normal", "high", "critical"]),
+  explanation: prose,
+});
 const reportSchema = z.strictObject({
   summary: prose,
-  bottlenecks: z.array(z.strictObject({
-    network: z.enum(networks),
-    severity: z.enum(["normal", "high", "critical"]),
-    explanation: prose,
-  })).max(networks.length),
+  bottlenecks: z.array(bottleneckSchema).max(networks.length),
   measures: z.array(z.strictObject({
     measureId: z.enum(measureIds),
     amount: z.number(),
@@ -43,6 +44,18 @@ const reportSchema = z.strictObject({
 });
 
 type Report = z.infer<typeof reportSchema>;
+
+function reportSchemaFor(loads: Loads) {
+  const eligible = networks.filter(network => loads[network].risk !== "normal");
+  const criticalCount = eligible.filter(network => loads[network].risk === "critical").length;
+  const choices = eligible.map(network => bottleneckSchema.extend({
+    network: z.literal(network),
+    severity: z.literal(loads[network].risk),
+  }));
+  const item = choices.length > 1 ? z.union(choices) : choices[0] ?? bottleneckSchema;
+  return reportSchema.extend({ bottlenecks: z.array(item).min(criticalCount).max(eligible.length) });
+}
+
 export interface AnalysisRound {
   measures: Report["measures"];
   afterMeasures: Record<Network, { load: number; risk: Risk }>;
@@ -90,6 +103,9 @@ export async function analyzePlan(
   const { districtId, lang, objects } = input;
   const district = getDistrict(districtId);
   const loads = calculate(district, objects);
+  // Bottlenecks describe the original plan on every round, including refinement.
+  const schema = reportSchemaFor(loads);
+  const selectedDistrictRisks = Object.fromEntries(networks.map(n => [n, loads[n].risk]));
   const { districts, networks: networkNames, types, risks, measureNames } = getDictionary(lang);
   const instructions = [
     "You explain Qyzylorda urban planning scenarios for public planners.",
@@ -97,6 +113,7 @@ export async function analyzePlan(
     "Keep JSON keys, IDs and enums in English.",
     "Only use supplied numbers and precomputed comparisons. Write each prose field in 1–2 short sentences. Round displayed percentages to one decimal.",
     "Identify every critical network and any material high-risk network, once each, using its exact post-plan risk. Never list a normal network as a bottleneck.",
+    "Copy each bottleneck severity from selectedDistrictRisks. The ranking compares other locations and cannot supply the selected district's severity.",
     "Recommend catalog measures only where justified. Use each measure ID at most once and stay in its allowed range.",
     "Prefer the lowest-cost set that brings every network to 90% or below. Catalog costPerUnit is synthetic, in million KZT per capacity unit or percentage point. The months field is an illustrative lead time. The calculator computes the final estimates.",
     "Explain each reason qualitatively. The calculator separately displays verified amounts and outcomes.",
@@ -105,7 +122,7 @@ export async function analyzePlan(
     "Identify the synthetic data and illustrative coefficients in limitations. Never claim these are measured values, engineering norms or development approvals.",
   ].join("\n");
   const facts = {
-    district, plannedObjects: objects, loads, ranking: rankDistricts(objects), measureCatalog,
+    district, plannedObjects: objects, loads, selectedDistrictRisks, ranking: rankDistricts(objects), measureCatalog,
     units: { transport: "veh/h", water: "m³/day", electricity: "MW" },
     riskThresholds: { highStartsAtPercent: 75, criticalStrictlyAbovePercent: 90 },
     glossary: { districts, networks: networkNames, types, risks, measureNames },
@@ -116,7 +133,7 @@ export async function analyzePlan(
     return { measures: verified.measures, afterMeasures: summarizeLoads(verified.loads) };
   }
 
-  let generated = await generateJson(reportSchema, instructions, facts, signal, verifyReport);
+  let generated = await generateJson(schema, instructions, facts, signal, verifyReport);
   let latest = verifyRound(generated.value);
   const rounds = [latest];
   const refineInstructions = [
@@ -132,7 +149,7 @@ export async function analyzePlan(
     const maxMeasures = measureIds.map(measureId => ({ measureId, amount: measureCatalog[measureId].max }));
     const loadsAtCatalogLimits = summarizeLoads(applyMeasures(district, objects, maxMeasures).loads);
     try {
-      const revised = await generateJson(reportSchema, refineInstructions, {
+      const revised = await generateJson(schema, refineInstructions, {
         ...facts, previousRound: latest, loadsAtCatalogLimits,
       }, refinementSignal, verifyReport);
       signal.throwIfAborted();

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { z } from "zod";
 import { POST as analyze } from "../src/app/api/analysis/route.ts";
 import { POST as parse } from "../src/app/api/parse/route.ts";
 import type { AnalysisResponse } from "../src/lib/ai-analysis.ts";
@@ -64,6 +65,7 @@ function waterReport(measureId: "water_main" | "water_saving", amount: number, m
 test("analysis accepts scenario inputs only and rejects forged calculations", async () => {
   for (const invalid of [
     { ...plan, loads: {} },
+    { ...plan, selectedDistrictRisks: { water: "normal" } },
     { ...plan, districtId: "unknown" },
     { ...plan, lang: "fr" },
     { ...plan, objects: [{ ...plan.objects[0], floors: 3.5 }] },
@@ -116,6 +118,70 @@ test("an invalid provider response is retried once and then reported as unavaila
   const res = await analyze(request(plan));
   assert.equal(provider.mock.callCount(), 2);
   assert.equal(res.status, 503);
+});
+
+test("the Center housing schema rules out both incorrect bottleneck combinations reported by Qwen", async t => {
+  Object.assign(process.env, cloudEnv);
+  const fixture = "English test fixture.";
+  function centerReport(water: "critical" | "high", electricity: "critical" | "high") {
+    return {
+      summary: fixture, locationAdvice: fixture, limitations: fixture,
+      bottlenecks: [
+        { network: "transport", severity: "critical", explanation: fixture },
+        { network: "water", severity: water, explanation: fixture },
+        { network: "electricity", severity: electricity, explanation: fixture },
+      ],
+      measures: [{ measureId: "road_capacity", amount: 300, reason: fixture }],
+    };
+  }
+  const first = centerReport("critical", "high");
+  const second = centerReport("critical", "critical");
+  const correct = centerReport("high", "high");
+  const requests: { url: string; body: string }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
+    requests.push({ url: String(url), body: String(init?.body) });
+    if (String(url) === localEndpoint) {
+      const content = JSON.stringify(requests.length === 1 ? first : second);
+      return Response.json({ model: "local-test", done: true, message: { content } });
+    }
+    return Response.json({ model: "cloud-test", choices: [{ message: { content: JSON.stringify(correct) } }] });
+  });
+
+  const res = await analyze(request({ ...plan, districtId: "center", lang: "en" }));
+  assert.equal(res.status, 200);
+  assert.deepEqual(requests.map(r => r.url), [localEndpoint, localEndpoint, cloudEndpoint]);
+  const initial = JSON.parse(requests[0].body);
+  const schema = z.fromJSONSchema(initial.format);
+  assert.equal(schema.safeParse(first).success, false);
+  assert.equal(schema.safeParse(second).success, false);
+  assert.equal(schema.safeParse(centerReport("high", "critical")).success, false);
+  assert.equal(schema.safeParse(correct).success, true);
+  assert.deepEqual(JSON.parse(initial.messages[1].content).selectedDistrictRisks, {
+    transport: "critical", water: "high", electricity: "high",
+  });
+  const result: AnalysisResponse = await res.json();
+  assert.deepEqual(result.report, correct);
+  assert.equal(result.rounds.length, 1);
+  assert.equal(result.afterMeasures.transport.risk, "high");
+  assert.equal(result.afterMeasures.water.risk, "high");
+  assert.equal(result.afterMeasures.electricity.risk, "high");
+});
+
+test("an all-normal district allows an empty bottleneck list and forbids invented bottlenecks", async t => {
+  const output = { ...report(), bottlenecks: [], measures: [] };
+  let format = "";
+  t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    format = JSON.stringify(JSON.parse(String(init?.body)).format);
+    return Response.json({ model: "test", done: true, message: { content: JSON.stringify(output) } });
+  });
+  const res = await analyze(request({ ...plan, districtId: "left_bank" }));
+  assert.equal(res.status, 200);
+  const schema = z.fromJSONSchema(JSON.parse(format));
+  assert.equal(schema.safeParse(output).success, true);
+  assert.equal(schema.safeParse({ ...output, bottlenecks: report().bottlenecks }).success, false);
+  const result: AnalysisResponse = await res.json();
+  assert.deepEqual(result.report.bottlenecks, []);
+  assert.equal(result.rounds.length, 1);
 });
 
 test("analysis corrects inconsistent risk and recomputes the effect of a clamped measure", async t => {
