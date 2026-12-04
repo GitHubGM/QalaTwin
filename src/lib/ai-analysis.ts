@@ -7,6 +7,8 @@ import {
 } from "./calc.ts";
 import { generateJson, type ModelProvider } from "./ai-provider.ts";
 import { socialNeeds } from "./social.ts";
+import { countServedFacilities, facilitiesByDistrict } from "./facilities.ts";
+import { utilitySegments } from "./network-layers.ts";
 
 const maxRounds = 3;
 const refinementWindowMs = 60_000;
@@ -107,6 +109,14 @@ export async function analyzePlan(
   // Bottlenecks describe the original plan on every round, including refinement.
   const schema = reportSchemaFor(loads);
   const selectedDistrictRisks = Object.fromEntries(networks.map(n => [n, loads[n].risk]));
+  const affectedUtilityBranches = (["water", "electricity"] as const).flatMap(network =>
+    utilitySegments(network, { [districtId]: objects })
+      .filter(branch => branch.served.includes(districtId))
+      .map(branch => ({
+        network, districtId: branch.districtId, risk: branch.risk,
+        facilities: countServedFacilities(branch.served),
+      })),
+  );
   const { districts, networks: networkNames, types, risks, measureNames } = getDictionary(lang);
   const instructions = [
     "You explain Qyzylorda urban planning scenarios for public planners.",
@@ -122,11 +132,13 @@ export async function analyzePlan(
     "Use the calculated ranking to explain the best location and its trade-off for this same plan.",
     "The forecast compares first critical years without and with the plan at fixed capacity. Only existing demand grows at synthetic annual rates. Zero means critical now and null means the threshold was not crossed within the horizon. Describe these estimates as illustrative.",
     "Use socialNeeds as an illustrative Almaty reference for this plan. If schoolPlacesBalance is negative, mention the shortfall in the summary and suggest adding a school. If kindergartenPlacesRequired is positive, mention the need in the summary and suggest including a kindergarten. Keep these suggestions out of the measures catalog.",
+    "Mapped facility counts come from an OpenStreetMap snapshot assigned to the nearest district marker. Branch risks model the submitted district plan on illustrative water and electricity networks. Give higher priority to a critical utility serving a mapped hospital: use the selected district's risk and hospital count for local advice, or the same branch's risk and hospital count for branch advice. Keep branch risks separate from selectedDistrictRisks. Do not imply confirmed connections or outages.",
     "Identify the synthetic data and illustrative coefficients in limitations. Never claim these are measured values, engineering norms or development approvals.",
   ].join("\n");
   const facts = {
     district, plannedObjects: objects, loads, selectedDistrictRisks, ranking: rankDistricts(objects), measureCatalog,
     socialNeeds: socialNeeds(objects),
+    mappedFacilities: { selectedDistrict: facilitiesByDistrict[districtId], affectedUtilityBranches },
     forecast: { horizonYears: forecastHorizon, syntheticAnnualGrowth: annualGrowth, yearsUntilCritical: forecastCriticalYears(loads) },
     units: { transport: "veh/h", water: "m³/day", electricity: "MW" },
     riskThresholds: { highStartsAtPercent: 75, criticalStrictlyAbovePercent: 90 },

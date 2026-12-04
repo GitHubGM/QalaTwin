@@ -27,6 +27,8 @@ export default function MethodDialog({ lang, onClose, onLanguage }: { lang: Lang
       <p>{d.results.socialNorm}</p>
       <p>{d.method.socialCalculation}</p>
       <p><a href="https://www.gov.kz/org/almaty/press/news/details/303740?lang=ru" target="_blank" rel="noreferrer">{d.method.socialSource}</a></p>
+      <h3>{d.facilities.districtHeading}</h3>
+      <p>{d.facilities.method}</p>
     </div>
   </dialog>;
 }

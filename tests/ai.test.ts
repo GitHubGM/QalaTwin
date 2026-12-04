@@ -4,6 +4,8 @@ import { z } from "zod";
 import { POST as analyze } from "../src/app/api/analysis/route.ts";
 import { POST as parse } from "../src/app/api/parse/route.ts";
 import type { AnalysisResponse } from "../src/lib/ai-analysis.ts";
+import { districtIds } from "../src/lib/calc.ts";
+import { countServedFacilities, facilitiesByDistrict } from "../src/lib/facilities.ts";
 
 const localBase = "http://ollama.test:11434";
 const cloudEnv = {
@@ -67,6 +69,7 @@ test("analysis accepts scenario inputs only and rejects forged calculations", as
     { ...plan, loads: {} },
     { ...plan, selectedDistrictRisks: { water: "normal" } },
     { ...plan, socialNeeds: { schoolPlacesBalance: 1000 } },
+    { ...plan, mappedFacilities: { selectedDistrict: { hospital: 999 } } },
     { ...plan, forecast: { yearsUntilCritical: {} } },
     { ...plan, districtId: "unknown" },
     { ...plan, lang: "fr" },
@@ -94,6 +97,29 @@ test("both routes report an outage without inventing a report or form values", a
     assert.deepEqual(await res.json(), { error: "ai_unavailable" });
   }
   assert.deepEqual([...new Set(endpoints)], [localEndpoint]);
+});
+
+test("AI context pairs a critical utility's risk with hospitals in its own modelled service area", async t => {
+  const districtId = districtIds.find(id => facilitiesByDistrict[id].hospital > 0);
+  assert.ok(districtId);
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(String(init?.body));
+    throw new Error("Offline provider");
+  });
+  const buildings = Array(15).fill({ type: "residential", floors: 25, people: 10000 });
+  const response = await analyze(request({ ...plan, districtId, objects: buildings }));
+  assert.equal(response.status, 503);
+  assert.ok(requests.length > 0);
+  const { messages } = JSON.parse(requests[0]);
+  const { mappedFacilities, selectedDistrictRisks } = JSON.parse(messages[1].content);
+  assert.ok(mappedFacilities.selectedDistrict.hospital > 0);
+  assert.equal(selectedDistrictRisks.water, "critical");
+  const branch = mappedFacilities.affectedUtilityBranches.find(
+    (item: { network: string; districtId: string }) => item.network === "water" && item.districtId === districtId,
+  );
+  assert.equal(branch.risk, "critical");
+  assert.ok(branch.facilities.hospital >= mappedFacilities.selectedDistrict.hospital);
 });
 
 test("parser rejects empty input and accepts missing fields in a provider response", async t => {
@@ -159,6 +185,14 @@ test("the Center housing schema rules out both incorrect bottleneck combinations
   assert.equal(schema.safeParse(centerReport("high", "critical")).success, false);
   assert.equal(schema.safeParse(correct).success, true);
   const facts = JSON.parse(initial.messages[1].content);
+  const mapped = facts.mappedFacilities;
+  assert.deepEqual(mapped.selectedDistrict, facilitiesByDistrict.center);
+  const branches: Array<{ network: string; districtId: string; facilities: unknown }> = mapped.affectedUtilityBranches;
+  assert.deepEqual(branches.find(b => b.network === "water" && b.districtId === "center")?.facilities,
+    facilitiesByDistrict.center);
+  assert.deepEqual(branches.find(b => b.network === "electricity" && b.districtId === "left_bank")?.facilities,
+    countServedFacilities(districtIds));
+  assert.ok(branches.every(b => b.districtId !== "tasboget"));
   assert.deepEqual(facts.selectedDistrictRisks, {
     transport: "critical", water: "high", electricity: "high",
   });

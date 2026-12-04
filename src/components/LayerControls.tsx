@@ -8,6 +8,8 @@ import {
 } from '../lib/junctions';
 import type { MapMode, MapScenarioProps, Stage } from '../lib/map-scenario';
 import { utilitySegments } from '../lib/network-layers';
+import { countServedFacilities } from '../lib/facilities';
+import FacilityCounts from './FacilityCounts';
 import { Icon, type IconName } from './Icons';
 import { RiskLabel } from './ScenarioResults';
 import './layer-controls.css';
@@ -74,6 +76,7 @@ function UtilityReadout({ lang, mode, plans, selected, stage }: InspectorProps) 
     </dl>
     <p className="layer-served-areas"><Icon name="pin" size={14} /><span><b>{t.serves}</b> {segment.served.map(id => d.districts[id]).join(', ')}</span></p>
     {stage === 'planned' && added === 0 && <p className="layer-hint">{t.setPlan}</p>}
+    <FacilityCounts lang={lang} scope="branch" counts={countServedFacilities(segment.served)}/>
   </>;
 }
 

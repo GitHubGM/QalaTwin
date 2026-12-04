@@ -1,4 +1,13 @@
 {
+  "facilities": {
+    "districtHeading": "Mapped facilities near this district",
+    "branchHeading": "Facilities in this branch’s modelled service area",
+    "districtNote": "Each mapped facility is assigned to its nearest district marker. Map coverage may be incomplete.",
+    "branchNote": "Counts cover districts served by this illustrative branch. Actual connections require confirmation from the utility.",
+    "method": "Hospital, clinic, school and kindergarten counts come from a saved OpenStreetMap extract. Each facility is assigned to the nearest district marker by its coordinates. Water and power branches add the counts from all districts they serve in the model. These service areas are illustrative.",
+    "kinds": { "hospital": "Hospitals", "clinic": "Clinics", "school": "Schools", "kindergarten": "Kindergartens" },
+    "attribution": "© OpenStreetMap contributors · ODbL"
+  },
   "layers": {
     "heading": "Infrastructure map",
     "expand": "Enlarge map",

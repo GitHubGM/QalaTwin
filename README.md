@@ -23,6 +23,27 @@ Run the Center housing example, open **Water pipes**, and select **Current** and
 
 Each utility branch sums the demand and assumed capacities of the areas it supplies. Width indicates how many areas depend on it, and color shows utilization for the selected scenario. The routes are schematic. The junctions use uniform arrivals, empty starting queues and a repeating 60-second signal over five simulated minutes. Changing a setting recalculates the queues from the start so you can compare the same moment under two scenarios. The traffic load indicator shows the busier approach relative to its share of green time.
 
+### Hospitals, clinics, schools and kindergartens
+
+The district and utility inspectors read a bundled [facility snapshot](data/facilities.json). Each facility counts once under its nearest district marker. A water or power branch sums the facilities assigned to the districts downstream, including its own district. The AI receives those counts and the modelled risks for the submitted plan so it can give higher priority to critical utilities serving hospitals. Map coverage can be incomplete. Confirming an individual building’s utility connections requires records from the utility.
+
+The snapshot was exported on 4 December 2026 from OSM data dated 3 December 2026 at 23:00:51 UTC. The project’s bounding box includes all 11 district markers and Tasboget. The app reads the saved records offline for these counts. [Overpass Asia endpoint](https://ovp.dresel.systems/api-as/interpreter)
+
+The query returned 75 map elements. Reviewing school grounds, buildings and point markers together identified 10 overlapping representations. The snapshot counts 6 hospitals, 9 clinics, 40 schools and 10 kindergartens. The 15 unnamed sites keep an empty name and are included in the counts. Nodes use their mapped coordinates. Ways and relations use the centers of their bounding boxes.
+
+```overpass
+[out:json][timeout:30][bbox:44.74,65.39,44.91,65.61];
+(
+  nwr["amenity"~"^(hospital|clinic|school|kindergarten)$"];
+  nwr["healthcare"~"^(hospital|clinic)$"];
+);
+out tags center;
+```
+
+To reproduce the saved selection from that snapshot, omit nodes 3333345394, 4312137789, 4616258249 and 10020584245, and ways 398354989, 398354999, 285906795, 450193859, 285906819 and 398251965. The last way encloses two separately mapped schools, both of which are retained. For a display name, the extract uses the first available tag from `name:kk`, `name`, `name:ru` and `name:en`.
+
+The facility dataset is © OpenStreetMap contributors and distributed under the Open Database License 1.0. [OpenStreetMap attribution](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
 <!-- public-release:start -->
 
 <https://main-iai.tail9b1bdc.ts.net:8443/>

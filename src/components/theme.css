@@ -586,4 +586,16 @@
 .qt-app .recommendation-steps ul { margin-top: 6px; }
 .qt-app .verified-peak { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
 
+.qt-app .facility-counts { margin-top: 14px; }
+.qt-app .district-overview .facility-counts { padding: 14px 16px; }
+.qt-app .facility-counts .panel-line { font-size: 14px; font-weight: 650; }
+.qt-app .facility-counts dl {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-block: 9px;
+}
+.qt-app .facility-counts p { color: var(--sub); font-size: 12px; line-height: 1.5; }
+.qt-app .facility-counts a { color: var(--brand-700); text-decoration: underline; }
+@media (max-width: 780px) {
+  .qt-app .facility-counts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { calculate, districtIds, getDistrict, headroom, networks, objectTypes, rankDistricts, riskLevel, validateObject, type DistrictId, type Network, type ObjectType, type PlannedObject } from '../lib/calc';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import { socialNeeds } from '../lib/social';
+import { facilitiesByDistrict } from '../lib/facilities';
 import { movePlan, type PlansByDistrict } from '../lib/plans';
 import { decodeScenario, encodeScenario, maxSharedObjects } from '../lib/share';
 import { getDictionary, languageKey, numberFormatter, resolveLanguage, type Lang } from '../i18n';
@@ -12,6 +13,7 @@ import ScenarioResults, { DataNotice, RiskLabel } from './ScenarioResults';
 import MethodDialog from './MethodDialog';
 import LanguageSwitch from './LanguageSwitch';
 import PrintReport from './PrintReport';
+import FacilityCounts from './FacilityCounts';
 import NaturalLanguageInput from './NaturalLanguageInput';
 import PlanningMap from './PlanningMap';
 import type { MapMode, Stage } from '../lib/map-scenario';
@@ -241,6 +243,7 @@ export default function Dashboard() {
               <div className="network-bottom"><RiskLabel d={d} risk={risk}/><span title={d.common.current+' / '+d.common.capacity}>{quantity.format(loads[n].current)} / {quantity.format(loads[n].capacity)} {d.units[n]}</span></div>
             </article>;
           })}</div>
+          <FacilityCounts lang={lang} scope="district" counts={facilitiesByDistrict[selected]}/>
         </section></div>
         <aside className="qt-panel scenario-panel" aria-labelledby="form-heading">
           <div className="form-heading"><div className="panel-line"><span className="square-icon"><Icon name="layers" size={20}/></span><h2 id="form-heading">{d.form.heading}</h2></div><p>{d.form.description}</p></div>
