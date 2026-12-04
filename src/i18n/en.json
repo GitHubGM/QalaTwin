@@ -181,6 +181,15 @@
     "bottleneck": "Bottleneck",
     "headroom": "Additional people within the 90% limit",
     "headroomHint": "For the selected type and floor count, after all planned objects.",
+    "forecastTitle": "Time to critical load",
+    "forecastOrder": "Without plan → with plan",
+    "forecastNote": "Illustrative forecast. Assumed annual demand growth is {transport} for transport, {water} for water and {electricity} for electricity.",
+    "forecastNow": "now",
+    "forecastInYears": "in {duration}",
+    "forecastYearCount": { "one": "{n} year", "few": "{n} years", "other": "{n} years" },
+    "forecastBeyond": "{n}+ years",
+    "forecastEarlier": "{network} reaches critical load {duration} earlier with this plan.",
+    "forecastWithin": "Only the scenario with this plan takes {network} above the critical threshold within {duration}.",
     "socialTitle": "Social infrastructure",
     "socialSchoolRequired": "School places required",
     "socialKindergartenRequired": "Kindergarten places required",
@@ -252,6 +261,7 @@
     "coefficients": "Demand per person",
     "socialCalculation": "We count residents of all planned homes and round each requirement up to a whole place. We subtract required school places from planned school places. A negative balance shows the shortfall. Vacancies in existing district schools are outside this estimate.",
     "socialSource": "City of Almaty’s explanation",
+    "forecastCalculation": "Existing district demand grows each year while network capacity stays fixed. Planned buildings add their full demand from the start and that demand stays constant. The table shows the first whole year when load exceeds 90% of capacity. “Now” means the load already exceeds that threshold at year zero. “{n}+ years” means it stays within the threshold through year {n}.",
     "kw": "kW"
   },
   "parse": {

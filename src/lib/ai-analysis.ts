@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { getDictionary, languages } from "../i18n/index.ts";
 import {
-  applyMeasures, calculate, districtIds, estimateMeasures, getDistrict, measureCatalog, measureIds,
-  networks, objectTypes, rankDistricts, validateObject,
+  annualGrowth, applyMeasures, calculate, districtIds, estimateMeasures, forecastCriticalYears,
+  forecastHorizon, getDistrict, measureCatalog, measureIds, networks, objectTypes, rankDistricts, validateObject,
   type Loads, type Network, type Risk,
 } from "./calc.ts";
 import { generateJson, type ModelProvider } from "./ai-provider.ts";
@@ -120,12 +120,14 @@ export async function analyzePlan(
     "Explain each reason qualitatively. The calculator separately displays verified amounts and outcomes.",
     "If no measure is warranted return an empty measures array and explicitly explain why in the summary.",
     "Use the calculated ranking to explain the best location and its trade-off for this same plan.",
+    "The forecast compares first critical years without and with the plan at fixed capacity. Only existing demand grows at synthetic annual rates. Zero means critical now and null means the threshold was not crossed within the horizon. Describe these estimates as illustrative.",
     "Use socialNeeds as an illustrative Almaty reference for this plan. If schoolPlacesBalance is negative, mention the shortfall in the summary and suggest adding a school. If kindergartenPlacesRequired is positive, mention the need in the summary and suggest including a kindergarten. Keep these suggestions out of the measures catalog.",
     "Identify the synthetic data and illustrative coefficients in limitations. Never claim these are measured values, engineering norms or development approvals.",
   ].join("\n");
   const facts = {
     district, plannedObjects: objects, loads, selectedDistrictRisks, ranking: rankDistricts(objects), measureCatalog,
     socialNeeds: socialNeeds(objects),
+    forecast: { horizonYears: forecastHorizon, syntheticAnnualGrowth: annualGrowth, yearsUntilCritical: forecastCriticalYears(loads) },
     units: { transport: "veh/h", water: "m³/day", electricity: "MW" },
     riskThresholds: { highStartsAtPercent: 75, criticalStrictlyAbovePercent: 90 },
     glossary: { districts, networks: networkNames, types, risks, measureNames },

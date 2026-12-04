@@ -1,6 +1,6 @@
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import type { SocialNeeds } from '../lib/social';
-import { measureCatalog, networks, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
+import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
 import { getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
 
@@ -10,6 +10,25 @@ export function RiskLabel({ risk, d }: { risk: Risk; d: Dictionary }) {
 
 export function DataNotice({ d }: { d: Dictionary }) {
   return <span className="data-notice"><Icon name="info" size={15} />{d.common.dataNotice}</span>;
+}
+
+export function forecastNote(lang: Lang) {
+  const percent = new Intl.NumberFormat(lang, { style: 'percent' });
+  return networks.reduce((note, network) =>
+    note.replace(`{${network}}`, percent.format(annualGrowth[network])),
+    getDictionary(lang).results.forecastNote,
+  );
+}
+
+function earlierOverload(forecast: CriticalYearsForecast, limiting: Network, formatDuration: (years: number) => string, d: Dictionary) {
+  const ordered = [limiting, ...networks.filter(network => network !== limiting)];
+  for (const network of ordered) {
+    const { withoutPlan, withPlan } = forecast[network];
+    if (withPlan === null || (withoutPlan !== null && withPlan >= withoutPlan)) continue;
+    const message = withoutPlan === null ? d.results.forecastWithin : d.results.forecastEarlier;
+    const years = withoutPlan === null ? forecastHorizon : withoutPlan - withPlan;
+    return message.replace('{network}', d.networks[network]).replace('{duration}', formatDuration(years));
+  }
 }
 
 export function MeasureEstimate({ estimate, lang }: { estimate: AnalysisResponse['measureEstimate']; lang: Lang }) {
@@ -47,6 +66,19 @@ export default function ScenarioResults({ loads, social, lang, district, ranked,
   const pct = (n: number) => fmt.format(n) + d.common.percent;
   const critical = networks.filter(n => report?.afterMeasures[n].risk === 'critical');
   const limiting = ranked.find(item => item.districtId === district)?.network;
+  const forecast = forecastCriticalYears(loads);
+  const plurals = new Intl.PluralRules(lang);
+  function formatDuration(years: number) {
+    const category = plurals.select(years);
+    const form = category === 'one' || category === 'few' ? category : 'other';
+    return d.results.forecastYearCount[form].replace('{n}', integer.format(years));
+  }
+  function formatYear(year: number | null) {
+    if (year === null) return d.results.forecastBeyond.replace('{n}', integer.format(forecastHorizon));
+    if (year === 0) return d.results.forecastNow;
+    return d.results.forecastInYears.replace('{duration}', formatDuration(year));
+  }
+  const earlier = limiting && earlierOverload(forecast, limiting, formatDuration, d);
   return <section className="scenario-results" id="scenario-results" tabIndex={-1} aria-labelledby="result-heading">
     <div className="results-heading"><div><span className="eyebrow"><Icon name="pin" size={14}/>{d.districts[district]}</span><h2 id="result-heading">{d.results.heading}</h2></div><DataNotice d={d}/></div>
     <div className="qt-panel results-panel">
@@ -54,19 +86,28 @@ export default function ScenarioResults({ loads, social, lang, district, ranked,
         <div><span>{d.results.highest}</span><strong><Icon name={limiting}/>{d.networks[limiting]}</strong></div>
         <div className="impact-change"><b>{pct(loads[limiting].before)}</b><Icon name="arrow" size={19}/><b>{pct(loads[limiting].after)}</b>
           <RiskLabel d={d} risk={loads[limiting].risk}/></div>
+        {earlier && <p className="forecast-advance">{earlier}</p>}
       </div>}
       <div className="impact-map-link"><p className="impact-guide" id="impact-guide">{d.results.guide}</p>
         {limiting && <button type="button" className="qt-secondary" onClick={() => onInspectNetwork(limiting)}><Icon name="map" size={16}/>{d.layers.inspectOnMap}</button>}
       </div>
-      <table className="impact-table" aria-describedby="impact-guide">
-        <thead><tr><th>{d.common.network}</th><th>{d.results.before}</th><th>{d.results.after}</th><th>{d.results.increase}</th><th>{d.results.risk}</th>{report && <th>{d.results.afterMeasures}</th>}</tr></thead>
+      <p id="forecast-guide" className="impact-guide forecast-guide">
+        <b>{d.results.forecastOrder}</b>{' '}{forecastNote(lang)}
+      </p>
+      <div className="impact-table-wrap">
+      <table className="impact-table" aria-describedby="impact-guide forecast-guide">
+        <thead><tr><th>{d.common.network}</th><th>{d.results.before}</th><th>{d.results.after}</th><th>{d.results.increase}</th><th>{d.results.risk}</th><th>{d.results.forecastTitle}</th>{report && <th>{d.results.afterMeasures}</th>}</tr></thead>
         <tbody>{networks.map(n => <tr key={n}>
           <th scope="row"><span className="network-inline"><Icon name={n} />{d.networks[n]}</span></th>
           <td data-label={d.results.before}>{pct(loads[n].before)}</td><td data-label={d.results.after}><strong>{pct(loads[n].after)}</strong></td>
           <td data-label={d.results.increase}>+{pct(loads[n].increase)}</td><td data-label={d.results.risk}><RiskLabel d={d} risk={loads[n].risk}/></td>
+          <td data-label={d.results.forecastTitle}><span className="forecast-pair">
+            <span>{formatYear(forecast[n].withoutPlan)}</span>{' → '}<span>{formatYear(forecast[n].withPlan)}</span>
+          </span></td>
           {report && <td data-label={d.results.afterMeasures}><strong>{pct(report.afterMeasures[n].load)}</strong> <RiskLabel d={d} risk={report.afterMeasures[n].risk}/></td>}
         </tr>)}</tbody>
       </table>
+      </div>
       {critical.length > 0 && <p className="alert-row"><Icon name="alert" />{d.results.stillCritical} · {critical.map(n => d.networks[n]).join(', ')}</p>}
       {remaining !== null && <div className="result-headroom"><Icon name="person" size={21}/><div><strong>{d.results.headroom}</strong><small>{d.results.headroomHint}</small></div><b>{numberFormatter(lang, 0).format(remaining)}</b></div>}
     </div>

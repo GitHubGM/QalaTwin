@@ -552,4 +552,12 @@
   .qt-app .social-metrics dd { margin: 0; font-size: 17px; }
 }
 
+.qt-app .forecast-advance { flex-basis: 100%; font-size: 13px; line-height: 1.5; }
+.qt-app .forecast-guide { padding-top: 0; }
+.qt-app .impact-table-wrap { overflow-x: auto; }
+.qt-app .forecast-pair > span { white-space: nowrap; }
+@media (max-width: 600px) {
+  .qt-app .forecast-pair { text-align: end; }
+}
+
 }

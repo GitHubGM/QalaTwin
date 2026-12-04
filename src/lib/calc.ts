@@ -81,6 +81,34 @@ export function riskLevel(load: number): Risk {
   return "normal";
 }
 
+// Synthetic annual growth of existing demand. The plan adds fixed demand starting in year zero.
+export const annualGrowth = { transport: 0.03, water: 0.02, electricity: 0.04 } as const;
+export const forecastHorizon = 30;
+export type CriticalYearsForecast = Record<Network, { withoutPlan: number | null; withPlan: number | null }>;
+
+export function yearsUntilCritical(
+  current: number, added: number, capacity: number, growth: number, maxYears = forecastHorizon,
+): number | null {
+  for (let year = 0; year <= maxYears; year++) {
+    const demand = current * (1 + growth) ** year + added;
+    if (riskLevel(demand * 100 / capacity) === "critical") return year;
+  }
+  return null;
+}
+
+export function forecastCriticalYears(loads: Loads): CriticalYearsForecast {
+  const forecast = {} as CriticalYearsForecast;
+  for (const network of networks) {
+    const { current, added, capacity } = loads[network];
+    const growth = annualGrowth[network];
+    forecast[network] = {
+      withoutPlan: yearsUntilCritical(current, 0, capacity, growth),
+      withPlan: yearsUntilCritical(current, added, capacity, growth),
+    };
+  }
+  return forecast;
+}
+
 // Sum hundredths of a vehicle/hour, litres/day and watts as integers. Splitting
 // one development into several entries must give exactly the same risk at 90%.
 const subunits: Demand = { transport: 100, water: 1000, electricity: 1_000_000 };

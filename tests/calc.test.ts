@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applyMeasures, calculate, demandForObject, districts, districtIds, estimateMeasures, getDistrict, headroom,
-  networks, rankDistricts, riskLevel, validateObject,
+  forecastCriticalYears, networks, rankDistricts, riskLevel, validateObject, yearsUntilCritical,
 } from "../src/lib/calc.ts";
 import type { PlannedObject } from "../src/lib/calc.ts";
 import { dictionaries } from "../src/i18n/index.ts";
@@ -116,6 +116,29 @@ test("risk classification precedes one-decimal display rounding", () => {
   assert.equal(riskLevel(75), "high");
   assert.equal(riskLevel(90), "high");
   assert.equal(riskLevel(90.001), "critical");
+});
+
+test("the forecast starts at year zero and only marks loads strictly above 90% as critical", () => {
+  assert.equal(yearsUntilCritical(80, 11, 100, 0.03), 0);
+  assert.equal(yearsUntilCritical(80, 10, 100, 0), null);
+  assert.equal(yearsUntilCritical(80, 10, 100, 0.03), 1);
+  assert.equal(yearsUntilCritical(75, 0, 100, 0.2), 2);
+});
+
+test("the forecast includes year 30 and returns null when no critical year is in range", () => {
+  assert.equal(yearsUntilCritical(50, 0, 100, 0.02), 30);
+  assert.equal(yearsUntilCritical(50, 0, 100, 0.02, 29), null);
+  assert.equal(yearsUntilCritical(20, 0, 100, 0.02), null);
+});
+
+test("only existing demand grows and a plan cannot delay a critical load", () => {
+  assert.equal(yearsUntilCritical(50, 20, 100, 0.1), 4);
+  for (const district of districts) {
+    const forecast = forecastCriticalYears(calculate(district, [housing]));
+    for (const { withoutPlan, withPlan } of Object.values(forecast)) {
+      assert.ok((withPlan ?? Infinity) <= (withoutPlan ?? Infinity));
+    }
+  }
 });
 
 test("splitting a plan into many small entries cannot change its risk level at the threshold", () => {

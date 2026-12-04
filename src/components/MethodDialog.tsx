@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { coefficients, objectTypes, networks } from '../lib/calc';
+import { coefficients, forecastHorizon, objectTypes, networks } from '../lib/calc';
 import { getDictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
-import { DataNotice } from './ScenarioResults';
+import { DataNotice, forecastNote } from './ScenarioResults';
 import LanguageSwitch from './LanguageSwitch';
 
 export default function MethodDialog({ lang, onClose, onLanguage }: { lang: Lang; onClose: () => void; onLanguage: (next: Lang) => void }) {
@@ -20,6 +20,9 @@ export default function MethodDialog({ lang, onClose, onLanguage }: { lang: Lang
       <h3>{d.method.coefficients}</h3>
       <div className="coefficient-wrap"><table className="coefficient-table"><thead><tr><th>{d.form.type}</th>{networks.map(n => <th key={n}>{d.networks[n]}<small>{n === 'electricity' ? d.method.kw : d.units[n]}</small></th>)}</tr></thead><tbody>{objectTypes.map(t => <tr key={t}><th>{d.types[t]}</th>{networks.map(n => <td key={n}>{new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(coefficients[t][n])}</td>)}</tr>)}</tbody></table></div>
       <ul>{(['added','electricity','loads','increase','risk','headroom','measures'] as const).map(k => <li key={k}>{d.method[k]}</li>)}</ul>
+      <h3>{d.results.forecastTitle}</h3>
+      <p>{forecastNote(lang)}</p>
+      <p>{d.method.forecastCalculation.replaceAll('{n}', new Intl.NumberFormat(lang).format(forecastHorizon))}</p>
       <h3>{d.results.socialTitle}</h3>
       <p>{d.results.socialNorm}</p>
       <p>{d.method.socialCalculation}</p>
