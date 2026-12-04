@@ -19,7 +19,7 @@ export default function MethodDialog({ lang, onClose, onLanguage }: { lang: Lang
       <div className="method-tools"><DataNotice d={d}/><LanguageSwitch lang={lang} onChange={onLanguage}/></div></div><p>{d.method.assumptions}</p>
       <h3>{d.method.coefficients}</h3>
       <div className="coefficient-wrap"><table className="coefficient-table"><thead><tr><th>{d.form.type}</th>{networks.map(n => <th key={n}>{d.networks[n]}<small>{n === 'electricity' ? d.method.kw : d.units[n]}</small></th>)}</tr></thead><tbody>{objectTypes.map(t => <tr key={t}><th>{d.types[t]}</th>{networks.map(n => <td key={n}>{new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(coefficients[t][n])}</td>)}</tr>)}</tbody></table></div>
-      <ul>{(['added','electricity','loads','increase','risk','headroom','measures'] as const).map(k => <li key={k}>{d.method[k]}</li>)}</ul>
+      <ul>{(['added','electricity','loads','increase','risk','headroom','measures','measureEstimates'] as const).map(k => <li key={k}>{d.method[k]}</li>)}</ul>
       <h3>{d.results.forecastTitle}</h3>
       <p>{forecastNote(lang)}</p>
       <p>{d.method.forecastCalculation.replaceAll('{n}', new Intl.NumberFormat(lang).format(forecastHorizon))}</p>

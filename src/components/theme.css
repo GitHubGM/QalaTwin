@@ -491,8 +491,6 @@
 .qt-app .ai-prose li p { color: var(--sub); }
 .qt-app .measure-estimate { background: #fffaf0; border-color: #f0dfb8; border-radius: 12px; }
 .qt-app .measure-estimate dd { font-size: 16px; }
-.qt-app .verified-rounds li > div { background: #fff; border-radius: 10px; box-shadow: var(--shadow-sm); }
-.qt-app .verified-rounds strong { font-size: 18px; font-weight: 740; }
 
 /* ---------- Map layer inspector ---------- */
 .qt-app .layer-stage { border-radius: 10px; }
@@ -573,5 +571,19 @@
   min-height: 38px; padding: 4px 0; color: var(--brand-700); text-decoration: underline;
   text-underline-offset: 3px; font-size: 13px;
 }
+
+.qt-app .recommendation-steps { margin-block: 16px; border-block: 1px solid var(--rule); }
+.qt-app .recommendation-steps summary { padding-block: 12px; font-weight: 650; }
+.qt-app .recommendation-steps > ol { list-style: decimal; padding-inline-start: 1.6rem; }
+.qt-app .recommendation-steps > ol > li {
+  margin: 0 0 12px; padding-inline-start: 2px; font-size: 13px; overflow-wrap: anywhere;
+}
+.qt-app .recommendation-steps > ol > li::marker { color: var(--sub); font-weight: 650; }
+.qt-app .recommendation-steps .step-actor {
+  margin-inline-end: 6px; padding: 2px 7px; color: var(--brand-700); border-color: var(--rule);
+  background: var(--mint-50); vertical-align: baseline;
+}
+.qt-app .recommendation-steps ul { margin-top: 6px; }
+.qt-app .verified-peak { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; }
 
 }

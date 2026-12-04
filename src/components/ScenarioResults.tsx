@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from 'react';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import type { SocialNeeds } from '../lib/social';
 import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
@@ -42,6 +43,69 @@ export function MeasureEstimate({ estimate, lang }: { estimate: AnalysisResponse
       <div><dt>{labels.lead}</dt><dd>{numberFormatter(lang, 0).format(estimate.leadMonths)} {labels.months}</dd></div>
     </dl>
   </div>;
+}
+
+function Step({ actor, children }: { actor: string; children: ReactNode }) {
+  return <li><span className="data-notice step-actor">{actor}</span>{children}</li>;
+}
+
+function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; lang: Lang }) {
+  const d = getDictionary(lang);
+  const labels = d.ai.steps;
+  const amounts = new Intl.NumberFormat(lang, { maximumFractionDigits: 3 });
+  const percent = numberFormatter(lang);
+  const integer = numberFormatter(lang, 0);
+  const { bottlenecks } = analysis.report;
+  const hasHistory = Boolean(analysis.rounds?.length);
+  const rounds = hasHistory ? analysis.rounds : [
+    { measures: analysis.report.measures, afterMeasures: analysis.afterMeasures },
+  ];
+
+  return <details className="recommendation-steps" open>
+    <summary>{labels.heading}</summary>
+    <ol>
+      <Step actor={labels.calculator}><strong>{labels.loads}</strong></Step>
+      <Step actor={labels.ai}>
+        <strong>{bottlenecks.length ? d.ai.bottlenecks : labels.noBottlenecks}</strong>
+        <p>{labels.finalModel} · {analysis.model} · {d.ai.providers[analysis.provider]}</p>
+        {bottlenecks.length > 0 && <ul>{bottlenecks.map(item =>
+          <li key={item.network}>
+            <b>{d.networks[item.network]}</b> <RiskLabel d={d} risk={item.severity}/>
+            <p>{item.explanation}</p>
+          </li>
+        )}</ul>}
+      </Step>
+      {rounds.map((round, index) => {
+        const peak = networks.reduce((highest, network) =>
+          round.afterMeasures[network].load > round.afterMeasures[highest].load ? network : highest);
+        const { load, risk } = round.afterMeasures[peak];
+        return <Fragment key={index}>
+          <Step actor={labels.ai}>
+            <strong>{hasHistory && <>{d.ai.round.replace('{n}', integer.format(index + 1))} · </>}
+              {round.measures.length ? d.ai.measures : labels.noMeasures}</strong>
+            {round.measures.length > 0 && <ul>{round.measures.map(item => {
+              const definition = measureCatalog[item.measureId];
+              const unit = definition.effect === 'capacity' ? d.units[definition.network] : d.common.percent;
+              return <li key={item.measureId}>
+                <b>{d.measureNames[item.measureId]} · {amounts.format(item.amount)} {unit}</b>
+                <p>{item.reason}</p>
+              </li>;
+            })}</ul>}
+          </Step>
+          <Step actor={labels.calculator}>
+            <strong>{d.ai.peakAfterMeasures}</strong>
+            <div className="verified-peak">
+              <span className="network-inline"><Icon name={peak}/>{d.networks[peak]}</span>
+              <b>{percent.format(load)}{d.common.percent}</b> <RiskLabel d={d} risk={risk}/>
+            </div>
+          </Step>
+        </Fragment>;
+      })}
+      {analysis.measureEstimate && <Step actor={labels.calculator}>
+        <MeasureEstimate estimate={analysis.measureEstimate} lang={lang}/>
+      </Step>}
+    </ol>
+  </details>;
 }
 
 type ResultsProps = {
@@ -165,33 +229,9 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
         {aiStatus === 'error' && <div className="ai-status" role="status"><Icon name="info"/><span>{d.ai.unavailable}</span></div>}
         {report && <div className="ai-prose">
           <p>{report.report.summary}</p>
-          {report.report.bottlenecks.length > 0 && <><h4>{d.ai.bottlenecks}</h4><ul>{report.report.bottlenecks.map((item,i) => <li key={i}><b>{d.networks[item.network]}</b> <RiskLabel d={d} risk={item.severity}/> <p>{item.explanation}</p></li>)}</ul></>}
-          {report.report.measures.length > 0 && <><h4>{d.ai.measures}</h4><ul>{report.report.measures.map(item => {
-            const definition = measureCatalog[item.measureId];
-            const unit = definition.effect === 'capacity' ? d.units[definition.network] : d.common.percent;
-            return <li key={item.measureId}><b>{d.measureNames[item.measureId]} · {new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format(item.amount)} {unit}</b><p>{item.reason}</p></li>;
-          })}</ul></>}
-          {report.measureEstimate && <MeasureEstimate estimate={report.measureEstimate} lang={lang}/>}
-          {report.rounds?.length > 0 && <>
-            <h4 id="verified-rounds-heading">{d.ai.peakAfterMeasures}</h4>
-            <ol className="verified-rounds" role="list" aria-labelledby="verified-rounds-heading">
-              {report.rounds.map((round, index) => {
-                const peak = networks.reduce((highest, network) =>
-                  round.afterMeasures[network].load > round.afterMeasures[highest].load ? network : highest
-                );
-                return <li key={index}>
-                  {index > 0 && <Icon name="arrow" size={15}/>}
-                  <div>
-                    <span>{d.ai.round.replace('{n}', numberFormatter(lang, 0).format(index + 1))}</span>
-                    <strong className={'risk-' + round.afterMeasures[peak].risk}>{pct(round.afterMeasures[peak].load)}</strong>
-                    <small>{d.networks[peak]}</small>
-                  </div>
-                </li>;
-              })}
-            </ol>
-          </>}
+          <RecommendationSteps analysis={report} lang={lang}/>
           <h4>{d.ai.location}</h4><p>{report.report.locationAdvice}</p><h4>{d.ai.limitations}</h4><p>{report.report.limitations}</p>
-          <dl className="ai-metadata"><div><dt>{d.ai.model}</dt><dd>{report.model} · {d.ai.providers[report.provider]}</dd></div><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
+          <dl className="ai-metadata"><div><dt>{d.ai.generatedAt}</dt><dd>{new Intl.DateTimeFormat(lang,{dateStyle:'short',timeStyle:'short'}).format(new Date(report.generatedAt))}</dd></div><div><dt>{d.ai.duration}</dt><dd>{fmt.format(report.durationMs / 1000)} {d.ai.seconds}</dd></div></dl>
         </div>}
         {aiStatus !== 'loading' && <button className="qt-secondary regen" type="button" onClick={regenerate}><Icon name="retry" size={16}/>{d.ai.regenerate}</button>}
       </section>
