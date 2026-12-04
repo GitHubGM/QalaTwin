@@ -13,6 +13,7 @@ import NaturalLanguageInput from './NaturalLanguageInput';
 import PlanningMap from './PlanningMap';
 import type { MapMode, Stage } from '../lib/map-scenario';
 import './dashboard.css';
+import './theme.css';
 
 const emptyPlan: ReadonlyArray<PlannedObject & { id: number }> = [];
 type PlanByDistrict = Partial<Record<DistrictId, typeof emptyPlan>>;
