@@ -26,7 +26,10 @@ export function UtilityRoutes({ segments, layer, stage, selected, project, onSel
         className={'qt-segment qt-' + riskLevel(utilization) + (isSelected ? ' qt-selected-segment' : '')}>
         <path d={path} className="qt-route-casing" strokeWidth={thickness + (isSelected ? 5 : 2.5)} />
         <path d={path} className="qt-route-line" strokeWidth={thickness} />
-        {layer === 'electricity' && <path d={path} className="qt-route-dash" strokeWidth={1.1} />}
+        {/* Moving dashes show flow from the source; the CSS speeds them up as the branch load rises. */}
+        {layer === 'water'
+          ? <path d={path} className="qt-route-flow" strokeWidth={Math.max(1.3, thickness * 0.45)} />
+          : <path d={path} className="qt-route-dash" strokeWidth={1.3} />}
         <path d={path} data-map-hit={segment.districtId} className="qt-route-hit" strokeWidth={16}
           onClick={event => {event.stopPropagation(); onSelect(segment.districtId);}} />
       </g>;

@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getDictionary, numberFormatter, type Lang } from '../i18n';
-import { calculate, getDistrict, networks, rankDistricts, riskLevel, type DistrictId, type Risk } from '../lib/calc';
+import { calculate, getDistrict, networks, projectDistrict, rankDistricts, riskLevel, type DistrictId, type Risk } from '../lib/calc';
 import { simulateJunction, type JunctionState } from '../lib/junctions';
 import type { MapScenarioProps } from '../lib/map-scenario';
 import { utilitySegments } from '../lib/network-layers';
@@ -33,9 +33,40 @@ type Feature = {
   junction?: JunctionState;
 };
 
-export function MarkerLayer({ selected, onSelect, lang, width, height, project, mode, stage, plans, trafficSettings, elapsed }: MarkerLayerProps) {
+/**
+ * Marks a district for a one-off ripple when its risk level or its number of planned objects changes,
+ * for example when the timeline crosses a threshold or a plan is added or moved.
+ * Switching layer or stage only records the new state, so the whole map does not flash.
+ */
+function useChangeRipples(features: Feature[], plans: MapScenarioProps['plans'], context: string) {
+  const previous = useRef<{ context: string; signatures: Map<DistrictId, string> }>({ context, signatures: new Map() });
+  const [flashes, setFlashes] = useState<Map<DistrictId, number>>(() => new Map());
+  useEffect(() => {
+    const signatures = new Map(features.map(f => [f.id, f.risk + '|' + (plans[f.id]?.length ?? 0)] as const));
+    const last = previous.current;
+    previous.current = { context, signatures };
+    if (last.context !== context || context.startsWith('traffic')) return;
+    const changed = [...signatures].filter(([id, signature]) => {
+      const before = last.signatures.get(id);
+      return before !== undefined && before !== signature;
+    });
+    if (!changed.length) return;
+    const stamp = Date.now();
+    setFlashes(old => {
+      const next = new Map(old);
+      for (const [id] of changed) next.set(id, stamp);
+      return next;
+    });
+  }, [features, plans, context]);
+  return flashes;
+}
+
+export function MarkerLayer({ selected, onSelect, lang, width, height, project, mode, stage, plans, trafficSettings, elapsed, year = 0, includePlans = false }: MarkerLayerProps) {
   const d = getDictionary(lang);
   const utility = mode === 'water' || mode === 'electricity' ? mode : undefined;
+  // The overview timeline can add planned objects and synthetic growth to the current map.
+  const withPlans = stage === 'planned' || (mode === 'overview' && includePlans);
+  const stageLabel = d.layers.stage[withPlans ? 'planned' : stage];
   const segments = useMemo(() => utility ? utilitySegments(utility, plans) : [], [utility, plans]);
   const features = useMemo<Feature[]>(() => {
     const decimal = numberFormatter(lang);
@@ -45,7 +76,7 @@ export function MarkerLayer({ selected, onSelect, lang, width, height, project, 
       const value = decimal.format(load) + d.common.percent;
       return {
         id, risk, compact: utility ? value : d.risks[risk], detail: value + ' · ' + d.risks[risk],
-        accessible: [d.districts[id], label, d.layers.stage[stage], value, d.risks[risk]].join(', '),
+        accessible: [d.districts[id], label, stageLabel, value, d.risks[risk]].join(', '),
       };
     }
     if (utility) return segments.map(segment => loadFeature(segment.districtId,
@@ -54,20 +85,21 @@ export function MarkerLayer({ selected, onSelect, lang, width, height, project, 
     return markers.map(marker => {
       const id = marker.districtId;
       const district = getDistrict(id);
-      const objects = stage === 'planned' ? plans[id] ?? [] : [];
+      const objects = withPlans ? plans[id] ?? [] : [];
       if (mode === 'traffic') {
         const junction = simulateJunction(district, objects, trafficSettings, elapsed);
         const queue = d.layers.queue + ' ' + integer.format(junction.queue);
         return {
           id, risk: junction.risk, junction, detail: queue, compact: queue,
-          accessible: [d.districts[id], d.layers.junction, d.layers.stage[stage], queue,
+          accessible: [d.districts[id], d.layers.junction, stageLabel, queue,
             junction.phase === 'main' ? d.layers.mainGreen : d.layers.crossGreen, d.risks[junction.risk]].join(', '),
         };
       }
-      const loads = calculate(district, objects);
+      const loads = calculate(projectDistrict(district, mode === 'overview' ? year : 0), objects);
       return loadFeature(id, Math.max(...networks.map(n => loads[n].after)), d.layers.utilization);
     });
-  }, [d, lang, stage, mode, plans, segments, trafficSettings, elapsed, utility]);
+  }, [d, lang, stage, mode, plans, segments, trafficSettings, elapsed, utility, withPlans, stageLabel, year]);
+  const flashes = useChangeRipples(features, plans, mode + ':' + stage + ':' + withPlans);
   const byId = new Map(features.map(feature => [feature.id, feature]));
   const pins = useMemo(() => markers.map(marker => ({
     id: marker.districtId, ...project(marker.coordinates),
@@ -96,6 +128,7 @@ export function MarkerLayer({ selected, onSelect, lang, width, height, project, 
         <button type="button" className={'qt-marker qt-' + risk} title={name} data-district={id}
           aria-label={accessible}
           aria-pressed={id === selected} onClick={() => onSelect(id)}>
+          {flashes.has(id) && <span key={flashes.get(id)} className="qt-ripple" aria-hidden="true"/>}
           {junction ? <JunctionSymbol state={junction}/> : utility
             ? <UtilitySymbol layer={utility}/> : <span className="qt-halo"><i /></span>}
           {label && <span className="qt-label" aria-hidden="true" style={{

@@ -22,6 +22,8 @@ const paths = {
   spark: 'm12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z M20 2v4 M18 4h4',
   plus: 'M12 5v14 M5 12h14',
   minus: 'M5 12h14',
+  play: 'M7 4.5v15l12-7.5z',
+  pause: 'M8 5v14 M16 5v14',
   close: 'm6 6 12 12 M18 6 6 18',
   bars: 'M4 20h16 M6 16v-4 M12 16V4 M18 16V8',
   list: 'M8 6h13 M8 12h13 M8 18h13 M3 6h.01 M3 12h.01 M3 18h.01',

@@ -96,6 +96,17 @@ export function yearsUntilCritical(
   return null;
 }
 
+/** Existing demand after `years` of synthetic annual growth. Capacity stays fixed, as in the forecast. */
+export function projectDistrict(district: District, years: number): District {
+  if (years <= 0) return district;
+  const projected: District = { ...district };
+  for (const network of networks) {
+    const { current, capacity } = district[network];
+    projected[network] = { current: current * (1 + annualGrowth[network]) ** years, capacity };
+  }
+  return projected;
+}
+
 export function forecastCriticalYears(loads: Loads): CriticalYearsForecast {
   const forecast = {} as CriticalYearsForecast;
   for (const network of networks) {

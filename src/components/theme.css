@@ -619,4 +619,68 @@
 .qt-app .ai-facts { margin-top: 4px; }
 .qt-app .ai-facts p { color: var(--sub); }
 
+/* Living networks: flow speed follows the branch load; overloaded lines pulse */
+.qt-app .map-viewport .qt-route-flow { stroke: rgb(214 250 255 / 85%); }
+.qt-app .map-viewport .qt-route-dash { stroke: rgb(255 246 214 / 92%); }
+.qt-app .map-viewport .qt-segment.qt-critical .qt-route-line { animation: qt-line-pulse 1.4s ease-in-out infinite; }
+@keyframes qt-line-pulse { 50% { stroke-opacity: .5; } }
+
+/* One-off ripple when a district changes risk or receives a plan */
+.qt-app .map-viewport .qt-ripple {
+  position: absolute; inset: 10px; border-radius: 50%; pointer-events: none;
+  border: 3px solid var(--fill); box-shadow: 0 0 18px var(--fill);
+  animation: qt-ripple 1.3s ease-out forwards;
+}
+@keyframes qt-ripple {
+  0% { transform: scale(.8); opacity: .95; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+
+/* Forecast timeline */
+.qt-app .map-timeline {
+  padding: 10px 16px 8px; border-top: 1px solid var(--rule); background: #f7faf7;
+}
+.qt-app .timeline-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qt-app .timeline-play {
+  width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%;
+  color: #fff; border: 0; background: linear-gradient(135deg, var(--brand-600), var(--teal-500));
+  box-shadow: 0 8px 18px -8px rgb(20 161 145 / 80%);
+}
+.qt-app .timeline-play:hover { color: #fff; background: linear-gradient(135deg, var(--brand-700), var(--brand-500)); }
+.qt-app .timeline-play[aria-pressed="false"] svg path { fill: currentColor; }
+.qt-app .timeline-slider { position: relative; flex: 1 1 220px; min-width: 180px; padding-bottom: 14px; }
+.qt-app .timeline-slider input { width: 100%; accent-color: var(--brand-500); cursor: pointer; }
+.qt-app .timeline-ticks {
+  position: absolute; inset: auto 2px 0; display: flex; justify-content: space-between;
+  font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.qt-app .timeline-year {
+  min-width: 64px; font-size: 26px; font-weight: 760; letter-spacing: -.04em; color: var(--brand-900);
+  font-variant-numeric: tabular-nums;
+}
+.qt-app .timeline-count {
+  padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 650;
+  background: var(--risk-normal-bg, #e7f5ed); color: var(--brand-700);
+}
+.qt-app .timeline-count.has-critical { background: #ffe9e4; color: #b3372b; }
+.qt-app .timeline-plan { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sub); cursor: pointer; }
+.qt-app .timeline-plan input { accent-color: var(--brand-500); width: 16px; height: 16px; }
+.qt-app .timeline-note { margin: 4px 0 0; font-size: 11.5px; color: var(--muted); }
+.qt-app .map-viewport > .map-year-badge {
+  position: absolute; left: 14px; bottom: 34px; z-index: 5; width: auto; height: auto;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 8px 16px; border-radius: 14px; pointer-events: none;
+  color: #fff; background: rgb(9 22 19 / 82%); border: 1px solid rgb(255 255 255 / 14%);
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 75%);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.qt-app .map-year-badge b { font-size: 34px; font-weight: 780; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.qt-app .map-year-badge span { font-size: 13px; font-weight: 600; color: #a9e9cf; }
+.qt-app .map-year-badge span.has-critical { color: #ffb3a8; }
+@media (max-width: 600px) {
+  .qt-app .map-timeline { padding-inline: 12px; }
+  .qt-app .timeline-year { font-size: 22px; min-width: 52px; }
+  .qt-app .map-viewport > .map-year-badge { display: none; }
+}
+
 }

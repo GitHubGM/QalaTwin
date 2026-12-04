@@ -72,6 +72,32 @@ export function MeasureEstimate({ estimate, lang }: { estimate: AnalysisResponse
   </div>;
 }
 
+/** Animates a number from its previous value (or `from` on first show) to `value`; instant with reduced motion. */
+function CountUp({ value, from, format }: { value: number; from: number; format: (n: number) => string }) {
+  const [shown, setShown] = useState(from);
+  const current = useRef(from);
+  useEffect(() => {
+    const start = current.current;
+    if (start === value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      current.current = value;
+      setShown(value);
+      return;
+    }
+    const began = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - began) / 900);
+      const next = start + (value - start) * (1 - (1 - progress) ** 3);
+      current.current = next;
+      setShown(next);
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{format(shown)}</>;
+}
+
 function Step({ actor, children }: { actor: string; children: ReactNode }) {
   return <li><span className="data-notice step-actor">{actor}</span>{children}</li>;
 }
@@ -189,7 +215,7 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
     <div className="qt-panel results-panel">
       {limiting && <div className="impact-highlight">
         <div><span>{d.results.highest}</span><strong><Icon name={limiting}/>{d.networks[limiting]}</strong></div>
-        <div className="impact-change"><b>{pct(loads[limiting].before)}</b><Icon name="arrow" size={19}/><b>{pct(loads[limiting].after)}</b>
+        <div className="impact-change"><b>{pct(loads[limiting].before)}</b><Icon name="arrow" size={19}/><b><CountUp value={loads[limiting].after} from={loads[limiting].before} format={pct}/></b>
           <RiskLabel d={d} risk={loads[limiting].risk}/></div>
         {earlier && <p className="forecast-advance">{earlier}</p>}
       </div>}

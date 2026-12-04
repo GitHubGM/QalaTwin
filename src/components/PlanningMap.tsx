@@ -1,14 +1,15 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getDictionary, type Lang } from '../i18n';
-import type { DistrictId } from '../lib/calc';
+import { calculate, districtIds, getDistrict, networks, projectDistrict, type DistrictId } from '../lib/calc';
 import { defaultTrafficSettings, simulationDuration } from '../lib/junctions';
 import type { MapMode, MapScenarioProps, Stage } from '../lib/map-scenario';
 import type { PlansByDistrict } from '../lib/network-layers';
 import { Icon } from './Icons';
 import { LayerControls, LayerInspector } from './LayerControls';
+import MapTimeline, { timelineYears } from './MapTimeline';
 import type { MapProps } from './MapShared';
 import { RiskLabel } from './ScenarioResults';
 
@@ -35,10 +36,15 @@ export default function PlanningMap({
   const [trafficSettings, setTrafficSettings] = useState(defaultTrafficSettings);
   const [elapsed, setElapsed] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [year, setYear] = useState(0);
+  const [timelinePlaying, setTimelinePlaying] = useState(false);
+  const [planToggle, setPlanToggle] = useState(true);
+  const [baseYear] = useState(() => new Date().getFullYear());
   const running = mode === 'traffic' && playing && elapsed < simulationDuration;
 
   useEffect(() => {
     if (mode !== 'traffic') setPlaying(false);
+    if (mode !== 'overview') setTimelinePlaying(false);
   }, [mode]);
   useEffect(() => {
     if (!running) return;
@@ -55,12 +61,33 @@ export default function PlanningMap({
     }
   }
 
-  const scenario: MapScenarioProps = { mode, plans, stage: mode === 'overview' ? 'current' : stage, trafficSettings, elapsed };
+  const overview = mode === 'overview';
+  const hasPlans = Object.values(plans).some(objects => objects?.length);
+  const includePlans = overview && hasPlans && planToggle;
+  const criticalCount = useMemo(() => districtIds.filter(id => {
+    const loads = calculate(projectDistrict(getDistrict(id), year), includePlans ? plans[id] ?? [] : []);
+    return networks.some(network => loads[network].risk === 'critical');
+  }).length, [year, includePlans, plans]);
+  useEffect(() => {
+    if (!timelinePlaying) return;
+    if (year >= timelineYears) { setTimelinePlaying(false); return; }
+    const step = window.setTimeout(() => setYear(value => Math.min(timelineYears, value + 1)), 650);
+    return () => window.clearTimeout(step);
+  }, [timelinePlaying, year]);
+  function toggleTimeline() {
+    if (!timelinePlaying && year >= timelineYears) setYear(0);
+    setTimelinePlaying(value => !value);
+  }
+
+  const scenario: MapScenarioProps = {
+    mode, plans, stage: overview ? 'current' : stage, trafficSettings, elapsed,
+    year: overview ? year : 0, includePlans,
+  };
   return (
     <section className="qt-panel map-panel" aria-labelledby="map-heading" id="planning-map">
       <header className="map-heading">
         <div className="panel-line"><span className="square-icon"><Icon name="map" size={20}/></span>
-          <h2 id="map-heading" tabIndex={-1}>{mode === 'overview' ? d.map.heading : d.layers.heading}</h2>
+          <h2 id="map-heading" tabIndex={-1}>{overview ? (includePlans ? d.timeline.headingWithPlan : d.map.heading) : d.layers.heading}</h2>
         </div>
         <div className="map-heading-actions">
           <span className="map-location"><Icon name="pin" size={15}/>{d.page.city}</span>
@@ -77,12 +104,22 @@ export default function PlanningMap({
       <div className="map-viewport" aria-label={d.map.map}>
         <div className="map-pending" aria-hidden="true"><Icon name="map"/>{d.map.loading}</div>
         <CityMap {...scenario} selected={selected} lang={lang} onSelect={onSelect}/>
+        {overview && (year > 0 || timelinePlaying) && <div className="map-year-badge" aria-hidden="true">
+          <b>{baseYear + year}</b>
+          <span className={criticalCount ? 'has-critical' : undefined}>
+            {d.timeline.critical.replace('{n}', String(criticalCount)).replace('{total}', String(districtIds.length))}
+          </span>
+        </div>}
       </div>
-      {mode === 'overview' ? (
+      {overview ? (<>
+        <MapTimeline lang={lang} baseYear={baseYear} year={year} playing={timelinePlaying}
+          criticalCount={criticalCount} total={districtIds.length} hasPlans={hasPlans} includePlans={includePlans}
+          onYear={value => { setTimelinePlaying(false); setYear(value); }} onTogglePlay={toggleTimeline}
+          onIncludePlans={setPlanToggle}/>
         <div className="map-legend"><span>{d.map.legend}</span><div>
           {riskLevels.map(risk => <RiskLabel key={risk} d={d} risk={risk}/>)}
         </div></div>
-      ) : (
+      </>) : (
         <LayerInspector {...scenario} lang={lang} selected={selected} onStageChange={onStageChange}
           playing={running} onTrafficSettingsChange={setTrafficSettings} onTogglePlay={togglePlay}
           onStep={() => { setPlaying(false); setElapsed(t => Math.min(simulationDuration, t + 5)); }}

@@ -10,4 +10,7 @@ export interface MapScenarioProps {
   stage: Stage;
   trafficSettings: TrafficSettings;
   elapsed: number;
+  /** Overview timeline: years of synthetic demand growth from today, and whether planned objects count. */
+  year?: number;
+  includePlans?: boolean;
 }

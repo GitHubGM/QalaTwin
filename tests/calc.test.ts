@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyMeasures, calculate, demandForObject, districts, districtIds, estimateMeasures, getDistrict, headroom,
-  forecastCriticalYears, networks, rankDistricts, riskLevel, validateObject, yearsUntilCritical,
+  annualGrowth, applyMeasures, calculate, demandForObject, districts, districtIds, estimateMeasures, getDistrict, headroom,
+  forecastCriticalYears, networks, projectDistrict, rankDistricts, riskLevel, validateObject, yearsUntilCritical,
 } from "../src/lib/calc.ts";
 import type { PlannedObject } from "../src/lib/calc.ts";
 import { dictionaries } from "../src/i18n/index.ts";
@@ -201,4 +201,26 @@ test("inputs require supported types and in-range whole numbers", () => {
   ]) assert.equal(validateObject(input), false);
   for (const input of [{ ...housing, floors: 1, people: 1 }, { ...housing, floors: 25, people: 10000 }])
     assert.equal(validateObject(input), true);
+});
+
+test("the map timeline projects demand with the same growth as the critical-year forecast", () => {
+  const center = getDistrict("center");
+  assert.equal(projectDistrict(center, 0), center);
+  const projected = projectDistrict(center, 5);
+  for (const network of networks) {
+    assert.equal(projected[network].capacity, center[network].capacity);
+    assert.ok(Math.abs(projected[network].current - center[network].current * (1 + annualGrowth[network]) ** 5) < 1e-9);
+  }
+  const plan = [{ type: "residential" as const, floors: 12, people: 1200 }];
+  const forecast = forecastCriticalYears(calculate(center, plan));
+  for (const network of networks) {
+    const firstCritical = (withPlan: boolean) => {
+      for (let year = 0; year <= 30; year++) {
+        if (calculate(projectDistrict(center, year), withPlan ? plan : [])[network].risk === "critical") return year;
+      }
+      return null;
+    };
+    assert.equal(firstCritical(false), forecast[network].withoutPlan);
+    assert.equal(firstCritical(true), forecast[network].withPlan);
+  }
 });
