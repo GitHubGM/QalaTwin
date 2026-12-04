@@ -21,6 +21,22 @@ type PlanByDistrict = Partial<Record<DistrictId, typeof emptyPlan>>;
 type AnalysisState = { key: string; response?: AnalysisResponse; failed?: boolean };
 const peopleLabels = { residential: 'residents', school: 'pupils', mall: 'visitors' } as const;
 const riskLevels = ['normal','high','critical'] as const;
+const housingExample: PlannedObject = { type: 'residential', floors: 12, people: 1200 };
+
+function matchesHousingExample(object: PlannedObject) {
+  return object.type === housingExample.type && object.floors === housingExample.floors && object.people === housingExample.people;
+}
+
+function showResults() {
+  requestAnimationFrame(() => {
+    const section = document.getElementById('scenario-results');
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  });
+}
 
 export default function Dashboard() {
   const [lang, setLang] = useState<Lang>('kk');
@@ -46,6 +62,7 @@ export default function Dashboard() {
   const remaining = validFloors ? headroom(district, objects, type, floorNumber) : null;
   const requestBody = JSON.stringify({districtId:selected,objects:objects.map(({type,floors,people}) => ({type,floors,people})),lang});
   const analysisKey = requestBody + ':' + generation;
+  const exampleInPlan = plans.center?.some(matchesHousingExample);
   const active = analysis?.key === analysisKey ? analysis : undefined;
   const status = active?.response ? 'ready' : active?.failed ? 'error' : 'loading';
   const fmt = numberFormatter(lang);
@@ -98,7 +115,16 @@ export default function Dashboard() {
     const item = {...proposal,id:++nextId.current};
     setPlans(old => ({...old,[selected]:[...(old[selected] ?? []),item]}));
     setValidated(false);
-    requestAnimationFrame(() => document.getElementById('scenario-results')?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'}));
+    showResults();
+  }
+  function runHousingExample() {
+    const item = { ...housingExample, id: ++nextId.current };
+    setPlans(previous => {
+      const centerPlan = previous.center ?? [];
+      return centerPlan.some(matchesHousingExample) ? previous : { ...previous, center: [...centerPlan, item] };
+    });
+    applyParsed(housingExample, 'center');
+    showResults();
   }
   function applyParsed(object: Partial<PlannedObject>, districtId?: DistrictId) {
     if (districtId) setSelected(districtId);
@@ -121,6 +147,14 @@ export default function Dashboard() {
           <button className="qt-secondary print-button" type="button" title={d.page.print} aria-label={d.page.print} onClick={()=>window.print()}><Icon name="print" size={18}/></button>
         </div>
       </section>
+      <div className="example-strip">
+        <div className="example-copy"><span className="square-icon"><Icon name="residential" size={20}/></span>
+          <div><strong>{d.example.heading}</strong><p>{d.example.description}</p></div>
+        </div>
+        <button className="qt-secondary" type="button" onClick={runHousingExample}>
+          {exampleInPlan ? d.example.view : plans.center?.length ? d.example.add : d.example.run}<Icon name="arrow" size={16}/>
+        </button>
+      </div>
       <div className="planning-grid">
         <div className="map-column"><section className="qt-panel map-panel" aria-labelledby="map-heading">
           <div className="map-heading"><div className="panel-line"><span className="square-icon"><Icon name="map" size={20}/></span><h2 id="map-heading">{d.map.heading}</h2></div><span className="map-location"><Icon name="pin" size={15}/>{d.page.city}</span></div>

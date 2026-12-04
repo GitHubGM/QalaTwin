@@ -5,9 +5,29 @@ import {
   networks, rankDistricts, riskLevel, validateObject,
 } from "../src/lib/calc.ts";
 import type { PlannedObject } from "../src/lib/calc.ts";
+import { dictionaries } from "../src/i18n/index.ts";
+import { districtLocations } from "../src/lib/locations.ts";
 
 const housing: PlannedObject = { type: "residential", floors: 12, people: 1200 };
 const mall: PlannedObject = { type: "mall", floors: 3, people: 3000 };
+
+test("every planning area is selectable, sourced, localized and ranked once", () => {
+  const expected = [...districtIds].sort();
+  assert.equal(new Set(expected).size, expected.length);
+  assert.deepEqual(Object.keys(districtLocations).sort(), expected);
+  for (const language of Object.values(dictionaries)) {
+    assert.deepEqual(Object.keys(language.districts).sort(), expected);
+  }
+  const ranking = rankDistricts([housing]);
+  assert.deepEqual(ranking.map(row => row.districtId).sort(), expected);
+  for (const { districtId, maxLoad } of ranking) {
+    const { coordinates, source } = districtLocations[districtId];
+    assert.ok(coordinates.every(Number.isFinite));
+    assert.equal(new URL(source).protocol, "https:");
+    const loads = calculate(getDistrict(districtId), [housing]);
+    assert.equal(maxLoad, Math.max(...networks.map(network => loads[network].after)));
+  }
+});
 
 test("all district identifiers resolve to positive, finite utility datasets", () => {
   assert.deepEqual(districts.map(({ id }) => id), districtIds);

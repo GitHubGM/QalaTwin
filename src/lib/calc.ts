@@ -2,7 +2,10 @@ import districtData from "../../data/districts.json" with { type: "json" };
 
 export const networks = ["transport", "water", "electricity"] as const;
 export const objectTypes = ["residential", "school", "mall"] as const;
-export const districtIds = ["center", "left_bank", "merey", "akmeshit", "tasboget"] as const;
+export const districtIds = [
+  "center", "left_bank", "merey", "akmeshit", "tasboget",
+  "aray", "sayakhat", "shugyla", "saulet", "syrdariya", "astana",
+] as const;
 export type Network = (typeof networks)[number];
 export type ObjectType = (typeof objectTypes)[number];
 export type DistrictId = (typeof districtIds)[number];

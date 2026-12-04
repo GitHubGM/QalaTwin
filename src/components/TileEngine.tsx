@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { getDictionary } from '../i18n';
-import { Attribution, DistrictLabel, MapControls, markers, tileUrl, type MapProps } from './MapShared';
+import { Attribution, MarkerLayer, MapControls, markers, tileUrl, type MapProps } from './MapShared';
 import MapGrid from './MapGrid';
+import { compactMapWidth, sideLabelPadding } from './map-label-layout';
 
 const tileSize = 256;
 const minZoom = 10;
@@ -23,7 +24,8 @@ const points = markers.map(marker=>({ ...marker, point: project(marker.coordinat
 const xValues = points.map(p=>p.point.x), yValues = points.map(p=>p.point.y);
 const bounds = { west: Math.min(...xValues), east: Math.max(...xValues), top: Math.min(...yValues), bottom: Math.max(...yValues) };
 function fitted(size: Size): View {
-  const scale = Math.min(Math.max(100,size.width-110)/(bounds.east-bounds.west), Math.max(120,size.height-108)/(bounds.bottom-bounds.top));
+  const horizontalPadding = size.width < compactMapWidth ? 2 * sideLabelPadding : 110;
+  const scale = Math.min(Math.max(80,size.width-horizontalPadding)/(bounds.east-bounds.west), Math.max(120,size.height-108)/(bounds.bottom-bounds.top));
   return { x:(bounds.east+bounds.west)/2, y:(bounds.bottom+bounds.top)/2, zoom:Math.min(14,Math.max(minZoom,Math.log2(scale))) };
 }
 
@@ -81,13 +83,11 @@ export default function TileEngine({ selected, onSelect, lang }: MapProps) {
           style={{left:t.left,top:t.top,width:t.edge,height:t.edge}}
           onError={e=>{e.currentTarget.style.visibility='hidden';setTilesFailed(true);}}
           onLoad={e=>{e.currentTarget.style.visibility='visible';setTilesFailed(false);}}/>)}</div>
-      {points.map(marker=><div className={'qt-marker-anchor qt-pos-'+marker.districtId+(selected===marker.districtId?' qt-active':'')} key={marker.districtId}
-        style={{left:size.width/2+(marker.point.x-visible.x)*scale,top:size.height/2+(marker.point.y-visible.y)*scale}}>
-        <button type="button" className={'qt-marker qt-'+marker.risk} aria-pressed={selected===marker.districtId}
-          title={d.districts[marker.districtId]} onClick={()=>onSelect(marker.districtId)}>
-          <span className="qt-halo"><i/></span><DistrictLabel marker={marker} lang={lang}/>
-        </button>
-      </div>)}
+      <MarkerLayer selected={selected} onSelect={onSelect} lang={lang} width={size.width} height={size.height}
+        project={coordinates => {
+          const p = project(...coordinates);
+          return { x: size.width / 2 + (p.x - visible.x) * scale, y: size.height / 2 + (p.y - visible.y) * scale };
+        }} />
     </>}
     <MapControls lang={lang} zoom={zoom} reset={()=>setView(null)}/>
     {tilesFailed && <small className="qt-tiles-warning" role="status">{d.map.tilesUnavailable}</small>}

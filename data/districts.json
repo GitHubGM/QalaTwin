@@ -28,5 +28,41 @@
     "transport": { "current": 450, "capacity": 1000 },
     "water": { "current": 1400, "capacity": 2000 },
     "electricity": { "current": 3.1, "capacity": 5 }
+  },
+  {
+    "id": "aray",
+    "transport": { "current": 1580, "capacity": 2000 },
+    "water": { "current": 2180, "capacity": 3300 },
+    "electricity": { "current": 5.3, "capacity": 7.5 }
+  },
+  {
+    "id": "sayakhat",
+    "transport": { "current": 910, "capacity": 1500 },
+    "water": { "current": 1690, "capacity": 2250 },
+    "electricity": { "current": 4.85, "capacity": 6.5 }
+  },
+  {
+    "id": "shugyla",
+    "transport": { "current": 1360, "capacity": 1650 },
+    "water": { "current": 2960, "capacity": 3400 },
+    "electricity": { "current": 5.8, "capacity": 7.4 }
+  },
+  {
+    "id": "saulet",
+    "transport": { "current": 1640, "capacity": 2100 },
+    "water": { "current": 2450, "capacity": 3300 },
+    "electricity": { "current": 6.48, "capacity": 7 }
+  },
+  {
+    "id": "syrdariya",
+    "transport": { "current": 1300, "capacity": 1800 },
+    "water": { "current": 2290, "capacity": 3000 },
+    "electricity": { "current": 4.8, "capacity": 7 }
+  },
+  {
+    "id": "astana",
+    "transport": { "current": 980, "capacity": 1450 },
+    "water": { "current": 1480, "capacity": 2200 },
+    "electricity": { "current": 3.7, "capacity": 5 }
   }
 ]

@@ -6,8 +6,8 @@
   "page": {
     "location": "Qyzylorda, Kazakhstan",
     "title": "QalaTwin · Qyzylorda infrastructure map",
-    "heading": "Infrastructure load map",
-    "description": "Explore district capacity and see how new developments affect city networks.",
+    "heading": "How will a new building affect the district?",
+    "description": "Choose a district on the map, add a building, then compare the load on transport, water and electricity.",
     "city": "Qyzylorda",
     "country": "Kazakhstan",
     "workspace": "Planning workspace",
@@ -35,7 +35,13 @@
     "left_bank": "Left Bank",
     "merey": "Merey",
     "akmeshit": "Akmeshit",
-    "tasboget": "Tasboget"
+    "tasboget": "Tasboget",
+    "aray": "Aray",
+    "sayakhat": "Sayakhat",
+    "shugyla": "Shugyla",
+    "saulet": "Saulet",
+    "syrdariya": "Syrdariya",
+    "astana": "Astana"
   },
   "networks": {
     "transport": "Transport",
@@ -59,14 +65,14 @@
   },
   "map": {
     "pointsInfo": "District locations",
-    "pointsNote": "Circles mark representative points. Center and Tasboget use OpenStreetMap. The other three points use published neighborhood addresses.",
+    "pointsNote": "Each point represents a planning area. Select a name below to open its map source.",
     "tilesUnavailable": "Street tiles unavailable · District points shown",
-    "heading": "City map",
+    "heading": "Current load by district",
     "map": "Interactive map of Qyzylorda districts",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "reset": "Show all districts",
-    "legend": "Peak current load",
+    "legend": "Color shows the highest current load",
     "select": "Select a district",
     "guide": "Select a district to explore its networks.",
     "loading": "Loading map…",
@@ -80,12 +86,12 @@
     "utilization": "Share of capacity used"
   },
   "form": {
-    "description": "Set the object’s size to calculate the additional demand.",
+    "description": "Choose the building type, floors and people. Each addition counts toward this district’s plan.",
     "heading": "Add object",
     "type": "Object type",
     "floors": "Floors",
     "people": "People",
-    "calculate": "Calculate",
+    "calculate": "Add to plan and calculate",
     "add": "Add object",
     "residents": "Residents",
     "pupils": "Pupils",
@@ -103,7 +109,7 @@
     "people": "People"
   },
   "results": {
-    "heading": "Network impact",
+    "heading": "After your planned construction",
     "before": "Before",
     "after": "After",
     "afterMeasures": "After measures",
@@ -112,14 +118,16 @@
     "bottleneck": "Bottleneck",
     "headroom": "Additional people within the 90% limit",
     "headroomHint": "For the selected type and floor count, after all planned objects.",
-    "stillCritical": "Still critical after measures"
+    "stillCritical": "Still critical after measures",
+    "highest": "Highest projected network load",
+    "guide": "Before and after show the share of capacity used. Demand increase compares the extra demand with current use. Above 90% of capacity, a network is marked critical."
   },
   "ai": {
     "heading": "AI recommendation",
     "generate": "Analyze plan",
     "regenerate": "Regenerate",
-    "loading": "Analyzing district and plan…",
-    "unavailable": "AI analysis unavailable. Try again.",
+    "loading": "Your results are ready. AI is checking risks and possible improvements…",
+    "unavailable": "Your calculations are ready. AI recommendations are currently unavailable.",
     "bottlenecks": "Bottlenecks",
     "measures": "Proposed measures",
     "location": "Location advice",
@@ -139,7 +147,7 @@
   },
   "ranking": {
     "heading": "Where should I build it?",
-    "description": "The same plan in all five districts, ranked by lowest peak load after construction.",
+    "description": "The same buildings are tested in every district. First place has the lowest load on its busiest network after construction.",
     "rank": "Rank",
     "peak": "Peak load after construction",
     "limiting": "Limiting network",
@@ -174,5 +182,12 @@
     "kk": "ҚАЗ",
     "ru": "РУС",
     "en": "ENG"
+  },
+  "example": {
+    "heading": "Try a housing project",
+    "description": "A 12-floor residential complex for 1,200 residents in Center.",
+    "run": "Run example",
+    "add": "Add example to the Center plan",
+    "view": "View Center results"
   }
 }

@@ -27,10 +27,17 @@ export default function ScenarioResults({ loads, lang, district, ranked, remaini
   const fmt = numberFormatter(lang);
   const pct = (n: number) => fmt.format(n) + d.common.percent;
   const critical = networks.filter(n => report?.afterMeasures[n].risk === 'critical');
-  return <section className="scenario-results" id="scenario-results" aria-labelledby="result-heading">
+  const limiting = ranked.find(item => item.districtId === district)?.network;
+  return <section className="scenario-results" id="scenario-results" tabIndex={-1} aria-labelledby="result-heading">
     <div className="results-heading"><div><span className="eyebrow"><Icon name="pin" size={14}/>{d.districts[district]}</span><h2 id="result-heading">{d.results.heading}</h2></div><DataNotice d={d}/></div>
     <div className="qt-panel results-panel">
-      <table className="impact-table">
+      {limiting && <div className="impact-highlight">
+        <div><span>{d.results.highest}</span><strong><Icon name={limiting}/>{d.networks[limiting]}</strong></div>
+        <div className="impact-change"><b>{pct(loads[limiting].before)}</b><Icon name="arrow" size={19}/><b>{pct(loads[limiting].after)}</b>
+          <RiskLabel d={d} risk={loads[limiting].risk}/></div>
+      </div>}
+      <p className="impact-guide" id="impact-guide">{d.results.guide}</p>
+      <table className="impact-table" aria-describedby="impact-guide">
         <thead><tr><th>{d.common.network}</th><th>{d.results.before}</th><th>{d.results.after}</th><th>{d.results.increase}</th><th>{d.results.risk}</th>{report && <th>{d.results.afterMeasures}</th>}</tr></thead>
         <tbody>{networks.map(n => <tr key={n}>
           <th scope="row"><span className="network-inline"><Icon name={n} />{d.networks[n]}</span></th>

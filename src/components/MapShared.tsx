@@ -3,19 +3,53 @@
 import { getDictionary, numberFormatter, type Lang } from '../i18n';
 import { rankDistricts, type DistrictId } from '../lib/calc';
 import { districtLocations } from '../lib/locations';
+import { placeMapLabels, type MapPoint } from './map-label-layout';
 
 export type MapProps = { selected: DistrictId; onSelect: (id: DistrictId) => void; lang: Lang };
 export const markers = rankDistricts([]).map(item => ({ ...item, ...districtLocations[item.districtId] }));
-export const markerColors = { normal: '#258064', high: '#b47805', critical: '#bf453b' };
 export const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export type MarkerData = typeof markers[number];
 
-export function DistrictLabel({ marker, lang }: { marker: MarkerData; lang: Lang }) {
+interface MarkerLayerProps extends MapProps {
+  width: number;
+  height: number;
+  project: (coordinates: readonly [number, number]) => MapPoint;
+}
+
+export function MarkerLayer({ selected, onSelect, lang, width, height, project }: MarkerLayerProps) {
   const d = getDictionary(lang);
-  return <span className="qt-label">
-    <b>{d.districts[marker.districtId]}</b>
-    <span><i className={'qt-risk-dot qt-' + marker.risk} />{numberFormatter(lang).format(marker.maxLoad)}% · {d.risks[marker.risk]}</span>
-  </span>;
+  const decimal = numberFormatter(lang);
+  const pins = markers.map(marker => ({ id: marker.districtId, marker, ...project(marker.coordinates) }));
+  const labels = placeMapLabels(pins, selected, width, height);
+  return <div className="qt-marker-layer">
+    <svg className="qt-leaders" width={width} height={height} aria-hidden="true">
+      {pins.map(pin => {
+        const box = labels.get(pin.id);
+        if (!box) return null;
+        return <line key={pin.id} className={pin.id === selected ? 'qt-selected-leader' : undefined}
+          x1={pin.x} y1={pin.y} x2={Math.max(box.x, Math.min(pin.x, box.x + box.width))}
+          y2={Math.max(box.y, Math.min(pin.y, box.y + box.height))} />;
+      })}
+    </svg>
+    {pins.map(({ id, marker, x, y }) => {
+      if (x < 0 || y < 0 || x > width || y > height) return null;
+      const label = labels.get(id);
+      const name = d.districts[id];
+      const value = decimal.format(marker.maxLoad) + d.common.percent;
+      const risk = d.risks[marker.risk];
+      return <div key={id} className={'qt-marker-anchor' + (id === selected ? ' qt-active' : '')} style={{ left: x, top: y }}>
+        <button type="button" className={'qt-marker qt-' + marker.risk} title={name}
+          aria-label={name + ', ' + d.map.legend + ' ' + value + ', ' + risk}
+          aria-pressed={id === selected} onClick={() => onSelect(id)}>
+          <span className="qt-halo"><i /></span>
+          {label && <span className="qt-label" aria-hidden="true" style={{
+            left: label.x - x + 22, top: label.y - y + 22, width: label.width, height: label.height,
+          }}>
+            <b>{name}</b><span>{!label.compact && value + ' · '}{risk}</span>
+          </span>}
+        </button>
+      </div>;
+    })}
+  </div>;
 }
 
 export function MapControls({ lang, zoom, reset }: { lang: Lang; zoom: (delta: number) => void; reset: () => void }) {
