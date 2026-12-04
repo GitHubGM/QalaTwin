@@ -6,6 +6,7 @@
   "engines": { "node": ">=22.14.0" },
   "scripts": {
     "setup:local": "node scripts/setup-local.mjs",
+    "warmup": "node --env-file-if-exists=.env.local scripts/warmup.mjs",
     "release:url": "node scripts/release-url.mjs",
     "qr:scenario": "node scripts/scenario-qr.mjs",
     "dev": "next dev --webpack",

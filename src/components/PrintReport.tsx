@@ -1,4 +1,4 @@
-import { getDictionary, numberFormatter, type Lang } from "../i18n";
+import { formatSchoolBalance, getDictionary, numberFormatter, type Lang } from "../i18n";
 import { networks, objectTypes, type DistrictId, type Loads, type PlannedObject, type RankedDistrict } from "../lib/calc";
 import type { AnalysisResponse } from "../lib/ai-analysis";
 import type { SocialNeeds } from "../lib/social";
@@ -22,7 +22,6 @@ export default function PrintReport({
   const d = getDictionary(lang);
   const decimal = numberFormatter(lang);
   const integer = numberFormatter(lang, 0);
-  const signed = new Intl.NumberFormat(lang, { signDisplay: "exceptZero" });
   const percent = (value: number) => decimal.format(value) + d.common.percent;
   const groups = objectTypes.flatMap(type => {
     const group = objects.filter(object => object.type === type);
@@ -77,7 +76,7 @@ export default function PrintReport({
         .replace('{school}', integer.format(social.schoolPlacesRequired))
         .replace('{kindergarten}', integer.format(social.kindergartenPlacesRequired))
         .replace('{planned}', integer.format(social.schoolPlacesPlanned))
-        .replace('{balance}', signed.format(social.schoolPlacesBalance))}</p>}
+        .replace('{balance}', formatSchoolBalance(lang, social.schoolPlacesBalance))}</p>}
       {analysis ? (
         <>
           <h2>{d.ai.heading}</h2>

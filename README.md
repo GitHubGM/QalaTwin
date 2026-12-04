@@ -29,18 +29,31 @@ The district and utility inspectors read a bundled [facility snapshot](data/faci
 
 The snapshot was exported on 4 December 2026 from OSM data dated 3 December 2026 at 23:00:51 UTC. The project’s bounding box includes all 11 district markers and Tasboget. The app reads the saved records offline for these counts. [Overpass Asia endpoint](https://ovp.dresel.systems/api-as/interpreter)
 
-The query returned 75 map elements. Reviewing school grounds, buildings and point markers together identified 10 overlapping representations. The snapshot counts 6 hospitals, 9 clinics, 40 schools and 10 kindergartens. The 15 unnamed sites keep an empty name and are included in the counts. Nodes use their mapped coordinates. Ways and relations use the centers of their bounding boxes.
+The query returned 75 map elements. Review of school grounds, buildings and point markers identified 10 overlapping representations. One ambulance station is outside the four displayed categories. The resulting 64 records comprise 8 hospitals, 6 clinics, 40 schools and 10 kindergartens. Each record includes its OSM element type and numeric ID. The 15 unnamed sites keep an empty name and are included in the counts. Nodes use their mapped coordinates. Ways and relations use the centers of their bounding boxes.
 
-```overpass
-[out:json][timeout:30][bbox:44.74,65.39,44.91,65.61];
-(
-  nwr["amenity"~"^(hospital|clinic|school|kindergarten)$"];
-  nwr["healthcare"~"^(hospital|clinic)$"];
-);
-out tags center;
+OpenStreetMap maps 40 schools in this snapshot. The official count published for Kyzylorda city is 57 schools. Kindergartens are heavily under-mapped. [Kyzylorda education figures on gov.kz](https://www.gov.kz/memleket/entities/kyzylorda/activities/287)
+
+To reproduce the committed snapshot, use a Node.js build with native TypeScript support and run `node --experimental-strip-types scripts/export-facilities.ts` from the project root. It converts the [original Overpass response](data/sources/kyzylorda-facilities-2026-12-03.overpass.json) offline. Normal deployments use the committed snapshot. To download and process a fresh extract, use the following commands.
+
+```sh
+curl --fail --silent --show-error --get 'https://ovp.dresel.systems/api-as/interpreter' \
+  --data-urlencode 'data=[out:json][timeout:30][bbox:44.74,65.39,44.91,65.61];(nwr["amenity"~"^(hospital|clinic|school|kindergarten)$"];nwr["healthcare"~"^(hospital|clinic)$"];);out tags center;' \
+  --output /tmp/qalatwin-overpass.json
+node --experimental-strip-types scripts/export-facilities.ts /tmp/qalatwin-overpass.json
 ```
 
-To reproduce the saved selection from that snapshot, omit nodes 3333345394, 4312137789, 4616258249 and 10020584245, and ways 398354989, 398354999, 285906795, 450193859, 285906819 and 398251965. The last way encloses two separately mapped schools, both of which are retained. For a display name, the extract uses the first available tag from `name:kk`, `name`, `name:ru` and `name:en`.
+The converter omits duplicate school nodes 3333345394, 4312137789, 4616258249 and 10020584245, and ways 398354989, 398354999, 285906795, 450193859, 285906819 and 398251965. The last way encloses two separately mapped schools, both of which are retained. Display names use the first available tag from `name:kk`, `name`, `name:ru` and `name:en`.
+
+The following six health-facility corrections are keyed by OSM type and ID in `scripts/export-facilities.ts`. The converter also recognizes hospital names containing больница, аурухана, роддом or перинатал, and clinic names containing поликлиника, poliklinika, емхана or амбулатория. Ambulance stations are excluded.
+
+| OSM element | Mapped name | Original tag | Snapshot decision |
+| --- | --- | --- | --- |
+| way/285767463 | Городской Роддом | clinic | hospital |
+| relation/6719887 | Областная инфекционная больница | clinic | hospital |
+| way/452054709 | ЖД Больница | clinic | hospital |
+| way/454255392 | Перинатальный центр | clinic | hospital |
+| node/4118397492 | No 3 Kalalık poliklinika | hospital | clinic |
+| way/465605327 | Жедел жәрдем станциясы | hospital | Excluded as an ambulance station |
 
 The facility dataset is © OpenStreetMap contributors and distributed under the Open Database License 1.0. [OpenStreetMap attribution](https://www.openstreetmap.org/copyright) · [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 

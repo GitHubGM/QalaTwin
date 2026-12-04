@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dictionaries, getDictionary, languages, numberFormatter, resolveLanguage } from "../src/i18n/index.ts";
+import { dictionaries, formatSchoolBalance, getDictionary, languages, numberFormatter, resolveLanguage } from "../src/i18n/index.ts";
 
 function collectKeys(value: unknown, path = ""): string[] {
   if (typeof value === "string") {
@@ -32,4 +32,13 @@ test("display formats one decimal in the selected language", () => {
   assert.equal(numberFormatter("en").format(86), "86.0");
   assert.equal(numberFormatter("ru").format(86), "86,0");
   assert.equal(numberFormatter("kk").format(86), "86,0");
+});
+
+test("school balance shows an unsigned shortfall, a signed surplus, and a standalone balanced label", () => {
+  for (const lang of languages) {
+    const labels = getDictionary(lang).results;
+    assert.equal(formatSchoolBalance(lang, -216), labels.socialDeficit + ": 216");
+    assert.equal(formatSchoolBalance(lang, 84), labels.socialSurplus + ": +84");
+    assert.equal(formatSchoolBalance(lang, 0), labels.socialBalanced);
+  }
 });

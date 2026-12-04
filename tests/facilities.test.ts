@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import snapshot from "../data/facilities.json" with { type: "json" };
+import { readFileSync } from "node:fs";
+import { buildFacilitySnapshot, facilityKind } from "../scripts/export-facilities.ts";
 import { districtIds } from "../src/lib/calc.ts";
 import {
   countFacilitiesByDistrict, countServedFacilities, facilitiesByDistrict, facilityKinds,
@@ -36,17 +38,47 @@ test("a branch counts only its served districts, once per district", () => {
   }
 });
 
-test("every facility in the bundled snapshot contributes to the city total", () => {
-  assert.ok(snapshot.length > 0);
+test("every identified facility in the reviewed snapshot contributes to the city total", () => {
+  const source = new URL("../data/sources/kyzylorda-facilities-2026-12-03.overpass.json", import.meta.url);
+  const raw = JSON.parse(readFileSync(source, "utf8"));
+  assert.deepEqual(buildFacilitySnapshot(raw.elements), snapshot);
+  assert.equal(snapshot.length, 64);
+  assert.equal(new Set(snapshot.map(point => point.osmType + "/" + point.osmId)).size, snapshot.length);
   for (const point of snapshot) {
+    assert.ok(["node", "way", "relation"].includes(point.osmType));
+    assert.ok(Number.isSafeInteger(point.osmId) && point.osmId > 0);
     assert.equal(typeof point.name, "string");
     assert.ok(Number.isFinite(point.lat) && Math.abs(point.lat) <= 90);
     assert.ok(Number.isFinite(point.lon) && Math.abs(point.lon) <= 180);
     assert.ok(facilityKinds.some(kind => kind === point.kind));
   }
   const city = countServedFacilities(districtIds);
+  assert.deepEqual(city, { hospital: 8, clinic: 6, school: 40, kindergarten: 10 });
   for (const kind of facilityKinds) {
     assert.equal(city[kind], snapshot.filter(point => point.kind === kind).length);
   }
   assert.deepEqual(Object.keys(facilitiesByDistrict).sort(), [...districtIds].sort());
+});
+
+test("health overrides correct the reviewed OSM IDs and classify health facility names in each script", () => {
+  const existing = new Map(snapshot.map(row => [row.osmType + "/" + row.osmId, row.kind]));
+  for (const id of ["way/285767463", "relation/6719887", "way/452054709", "way/454255392"]) {
+    assert.equal(existing.get(id), "hospital");
+  }
+  assert.equal(existing.get("node/4118397492"), "clinic");
+  assert.equal(existing.has("way/465605327"), false);
+
+  function classify(amenity: string, name: string) {
+    return facilityKind({ type: "node", id: 42, tags: { amenity, name } });
+  }
+  for (const name of ["Городской Роддом", "ЖД Больница", "Перинатальный центр", "Аудандық аурухана"]) {
+    assert.equal(classify("clinic", name), "hospital");
+  }
+  for (const name of ["Поликлиника №1", "No 3 Kalalık poliklinika", "Қалалық емхана", "Врачебная амбулатория"]) {
+    assert.equal(classify("hospital", name), "clinic");
+  }
+  assert.equal(classify("hospital", "Жедел жәрдем станциясы"), undefined);
+  assert.equal(classify("hospital", "Станция скорой медицинской помощи"), undefined);
+  assert.equal(classify("school", "Школа при больнице"), "school");
+  assert.equal(classify("clinic", ""), "clinic");
 });

@@ -598,4 +598,10 @@
   .qt-app .facility-counts dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+.qt-app .ranking-toggle { display: none; }
+@media (width < 600px) {
+  .qt-app .rank-list[data-expanded="false"] > li:nth-child(n + 6):not([aria-current="true"]) { display: none; }
+  .qt-app .ranking-toggle { display: inline-flex; margin-top: 8px; }
+}
+
 }

@@ -1,8 +1,8 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { AnalysisResponse } from '../lib/ai-analysis';
 import type { SocialNeeds } from '../lib/social';
 import { annualGrowth, forecastCriticalYears, forecastHorizon, measureCatalog, networks, type CriticalYearsForecast, type DistrictId, type Loads, type Network, type RankedDistrict, type Risk } from '../lib/calc';
-import { getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
+import { formatSchoolBalance, getDictionary, numberFormatter, type Dictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
 import ScenarioShare from './ScenarioShare';
 
@@ -50,6 +50,10 @@ function Step({ actor, children }: { actor: string; children: ReactNode }) {
 }
 
 function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; lang: Lang }) {
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (details.current) details.current.open = window.matchMedia('(min-width: 600px)').matches;
+  }, []);
   const d = getDictionary(lang);
   const labels = d.ai.steps;
   const amounts = new Intl.NumberFormat(lang, { maximumFractionDigits: 3 });
@@ -61,7 +65,7 @@ function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; l
     { measures: analysis.report.measures, afterMeasures: analysis.afterMeasures },
   ];
 
-  return <details className="recommendation-steps" open>
+  return <details ref={details} className="recommendation-steps">
     <summary>{labels.heading}</summary>
     <ol>
       <Step actor={labels.calculator}><strong>{labels.loads}</strong></Step>
@@ -102,6 +106,7 @@ function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; l
         </Fragment>;
       })}
       {analysis.measureEstimate && <Step actor={labels.calculator}>
+        <strong>{labels.verifiedEstimate}</strong>
         <MeasureEstimate estimate={analysis.measureEstimate} lang={lang}/>
       </Step>}
     </ol>
@@ -138,12 +143,11 @@ export default function ScenarioResults(props: ResultsProps) {
 }
 
 function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, onVisitBest, remaining, report, aiStatus, regenerate, onInspectNetwork }: ResultsProps) {
+  const [rankingExpanded, setRankingExpanded] = useState(false);
   const d = getDictionary(lang);
   const fmt = numberFormatter(lang);
   const integer = numberFormatter(lang, 0);
-  const signed = new Intl.NumberFormat(lang, { signDisplay: 'exceptZero' });
   const balance = social.schoolPlacesBalance;
-  const balanceLabel = balance < 0 ? d.results.socialDeficit : balance > 0 ? d.results.socialSurplus : d.results.socialBalanced;
   const pct = (n: number) => fmt.format(n) + d.common.percent;
   const critical = networks.filter(n => report?.afterMeasures[n].risk === 'critical');
   const limiting = ranked.find(item => item.districtId === district)?.network;
@@ -204,7 +208,7 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
         <div>
           <dt>{d.results.socialBalance}</dt>
           <dd><span className={'risk-label risk-' + (balance < 0 ? 'critical' : 'normal')}>
-            <i aria-hidden="true"/>{balanceLabel} {signed.format(balance)}
+            <i aria-hidden="true"/>{formatSchoolBalance(lang, balance)}
           </span></dd>
         </div>
       </dl>
@@ -217,11 +221,18 @@ function DistrictResults({ loads, social, lang, district, ranked, bestHasPlan, o
             {(bestHasPlan ? d.ranking.open : d.ranking.move).replace('{district}', d.districts[bestDistrict])}
           </button>
         )}
-        <ol className="rank-list">{ranked.map((item, index) => <li key={item.districtId}>
+        <ol className="rank-list" id="district-ranking-list" data-expanded={rankingExpanded}>
+          {ranked.map((item, index) => <li key={item.districtId} value={index + 1}
+            aria-current={item.districtId === district ? 'true' : undefined}>
           <span className="rank-index">{numberFormatter(lang,0).format(index + 1)}</span>
           <div><b>{d.districts[item.districtId]}</b><small>{d.networks[item.network]}</small></div>
           <div className="rank-score"><b>{pct(item.maxLoad)}</b><RiskLabel risk={item.risk} d={d}/></div>
         </li>)}</ol>
+        {ranked.length > 5 && <button type="button" className="qt-secondary ranking-toggle"
+          aria-expanded={rankingExpanded} aria-controls="district-ranking-list"
+          onClick={() => setRankingExpanded(expanded => !expanded)}>
+          {rankingExpanded ? d.ranking.showFewer : d.ranking.showAll.replace('{n}', integer.format(ranked.length))}
+        </button>}
       </section>
       <section className="qt-panel analysis-panel" aria-labelledby="ai-heading">
         <div className="panel-line"><span className="square-icon ai-icon"><Icon name="spark" size={19}/></span><h3 id="ai-heading">{d.ai.heading}</h3></div>

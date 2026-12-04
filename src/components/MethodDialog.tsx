@@ -4,6 +4,7 @@ import { getDictionary, type Lang } from '../i18n';
 import { Icon } from './Icons';
 import { DataNotice, forecastNote } from './ScenarioResults';
 import LanguageSwitch from './LanguageSwitch';
+import { FacilityCoverageNote } from './FacilityCounts';
 
 export default function MethodDialog({ lang, onClose, onLanguage }: { lang: Lang; onClose: () => void; onLanguage: (next: Lang) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,6 +30,7 @@ export default function MethodDialog({ lang, onClose, onLanguage }: { lang: Lang
       <p><a href="https://www.gov.kz/org/almaty/press/news/details/303740?lang=ru" target="_blank" rel="noreferrer">{d.method.socialSource}</a></p>
       <h3>{d.facilities.districtHeading}</h3>
       <p>{d.facilities.method}</p>
+      <FacilityCoverageNote lang={lang}/>
     </div>
   </dialog>;
 }

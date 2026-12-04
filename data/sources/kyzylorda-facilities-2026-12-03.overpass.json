@@ -1,0 +1,1046 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-03T23:00:51Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 1323634483,
+  "lat": 44.8340984,
+  "lon": 65.5339378,
+  "tags": {
+    "amenity": "school",
+    "name": "Средняя школа №7",
+    "name:en": "#7 High School",
+    "name:kk": "№7 Орталық мектебі"
+  }
+},
+{
+  "type": "node",
+  "id": 3333345394,
+  "lat": 44.8350558,
+  "lon": 65.5324213,
+  "tags": {
+    "amenity": "school",
+    "name": "Средняя школа №235"
+  }
+},
+{
+  "type": "node",
+  "id": 4118397492,
+  "lat": 44.8051995,
+  "lon": 65.5219769,
+  "tags": {
+    "amenity": "hospital",
+    "name": "Городская поликлиника #3",
+    "name:en": "#3 Urban polyclinic",
+    "name:kk": "No 3 Kalalık poliklinika"
+  }
+},
+{
+  "type": "node",
+  "id": 4312137789,
+  "lat": 44.8206919,
+  "lon": 65.5204525,
+  "tags": {
+    "addr:housenumber": "1",
+    "addr:street": "Иманова улица",
+    "amenity": "school",
+    "name": "сш 233",
+    "name:en": "High school, #233"
+  }
+},
+{
+  "type": "node",
+  "id": 4616258249,
+  "lat": 44.8479369,
+  "lon": 65.4897480,
+  "tags": {
+    "amenity": "school",
+    "name": "Школа №2"
+  }
+},
+{
+  "type": "node",
+  "id": 4800166521,
+  "lat": 44.8571918,
+  "lon": 65.5474615,
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "node",
+  "id": 9813694217,
+  "lat": 44.8257987,
+  "lon": 65.5164914,
+  "tags": {
+    "amenity": "kindergarten"
+  }
+},
+{
+  "type": "node",
+  "id": 10020584245,
+  "lat": 44.7880955,
+  "lon": 65.5193952,
+  "tags": {
+    "addr:city": "Қызылорда",
+    "addr:housenumber": "5",
+    "addr:street": "Султана Бейбарыса улица",
+    "amenity": "school",
+    "name": "№264 Тәкей Есетов атындағы мектеп-лицей"
+  }
+},
+{
+  "type": "node",
+  "id": 11369991572,
+  "lat": 44.8225084,
+  "lon": 65.5220291,
+  "tags": {
+    "amenity": "clinic",
+    "healthcare": "clinic",
+    "level": "1",
+    "name": "Атлант",
+    "opening_hours": "Mo-Fr 09:00-18:00; Sa 09:00-17:00"
+  }
+},
+{
+  "type": "way",
+  "id": 216733353,
+  "center": {
+    "lat": 44.8480466,
+    "lon": 65.4893732
+  },
+  "tags": {
+    "addr:housenumber": "25",
+    "addr:postcode": "120001",
+    "addr:street": "улица Кунаева",
+    "amenity": "school",
+    "building": "school",
+    "name": "школа Мурагер"
+  }
+},
+{
+  "type": "way",
+  "id": 216737739,
+  "center": {
+    "lat": 44.8477305,
+    "lon": 65.4802284
+  },
+  "tags": {
+    "addr:housenumber": "19",
+    "addr:street": "Абенова улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №8 им. Осипенко"
+  }
+},
+{
+  "type": "way",
+  "id": 216737743,
+  "center": {
+    "lat": 44.8534911,
+    "lon": 65.4708221
+  },
+  "tags": {
+    "addr:housenumber": "9",
+    "addr:street": "Акмечит микрорайон",
+    "amenity": "hospital",
+    "building": "apartments",
+    "building:levels": "5",
+    "name": "Клиника Сеным",
+    "name:en": "Senim",
+    "name:ru": "9"
+  }
+},
+{
+  "type": "way",
+  "id": 217640701,
+  "center": {
+    "lat": 44.8477101,
+    "lon": 65.4637862
+  },
+  "tags": {
+    "addr:housenumber": "20Б",
+    "addr:street": "Мерей микрорайон",
+    "amenity": "school",
+    "name": "Средняя школа №211"
+  }
+},
+{
+  "type": "way",
+  "id": 265908300,
+  "center": {
+    "lat": 44.8351590,
+    "lon": 65.5322812
+  },
+  "tags": {
+    "addr:street": "Шугыла микрорайон",
+    "amenity": "school",
+    "building": "school",
+    "name": "Средняя школа №235",
+    "name:en": "High school, #235"
+  }
+},
+{
+  "type": "way",
+  "id": 276669271,
+  "center": {
+    "lat": 44.7959314,
+    "lon": 65.5177509
+  },
+  "tags": {
+    "amenity": "kindergarten",
+    "barrier": "fence"
+  }
+},
+{
+  "type": "way",
+  "id": 276919175,
+  "center": {
+    "lat": 44.8145376,
+    "lon": 65.5810956
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 285767463,
+  "center": {
+    "lat": 44.8214132,
+    "lon": 65.5190424
+  },
+  "tags": {
+    "addr:housenumber": "60",
+    "addr:street": "Бокейхана улица",
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "Городской Роддом",
+    "name:en": "Urban Maternity Hospital"
+  }
+},
+{
+  "type": "way",
+  "id": 285838931,
+  "center": {
+    "lat": 44.8471097,
+    "lon": 65.5035500
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 285906760,
+  "center": {
+    "lat": 44.7893799,
+    "lon": 65.5233430
+  },
+  "tags": {
+    "addr:housenumber": "22",
+    "addr:street": "Сырдария (Syr Darya) микрорайон",
+    "amenity": "kindergarten",
+    "building": "yes",
+    "name": "Алтын уя"
+  }
+},
+{
+  "type": "way",
+  "id": 285906795,
+  "center": {
+    "lat": 44.7852268,
+    "lon": 65.5172547
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 285906819,
+  "center": {
+    "lat": 44.7858691,
+    "lon": 65.5208065
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 285916005,
+  "center": {
+    "lat": 44.8453983,
+    "lon": 65.5059716
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 286356532,
+  "center": {
+    "lat": 44.8462523,
+    "lon": 65.4942363
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 398250038,
+  "center": {
+    "lat": 44.8546432,
+    "lon": 65.4699332
+  },
+  "tags": {
+    "amenity": "kindergarten"
+  }
+},
+{
+  "type": "way",
+  "id": 398250041,
+  "center": {
+    "lat": 44.8515475,
+    "lon": 65.4663438
+  },
+  "tags": {
+    "amenity": "kindergarten"
+  }
+},
+{
+  "type": "way",
+  "id": 398251965,
+  "center": {
+    "lat": 44.8525326,
+    "lon": 65.4690699
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 398354989,
+  "center": {
+    "lat": 44.8473703,
+    "lon": 65.4646101
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 398354991,
+  "center": {
+    "lat": 44.8459552,
+    "lon": 65.4667983
+  },
+  "tags": {
+    "amenity": "kindergarten"
+  }
+},
+{
+  "type": "way",
+  "id": 398354999,
+  "center": {
+    "lat": 44.8477592,
+    "lon": 65.4638193
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "Средняя школа №211"
+  }
+},
+{
+  "type": "way",
+  "id": 398355031,
+  "center": {
+    "lat": 44.8459856,
+    "lon": 65.4667420
+  },
+  "tags": {
+    "addr:housenumber": "27",
+    "addr:street": "Мерей микрорайон",
+    "amenity": "school",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Областная исправительная школа-интернат №6"
+  }
+},
+{
+  "type": "way",
+  "id": 398650670,
+  "center": {
+    "lat": 44.7865620,
+    "lon": 65.5248323
+  },
+  "tags": {
+    "amenity": "hospital",
+    "healthcare": "hospital"
+  }
+},
+{
+  "type": "way",
+  "id": 450193859,
+  "center": {
+    "lat": 44.7854918,
+    "lon": 65.5173884
+  },
+  "tags": {
+    "addr:housenumber": "6",
+    "addr:street": "Султана Бейбарыса улица",
+    "amenity": "school",
+    "name": "Назарбаевская школа"
+  }
+},
+{
+  "type": "way",
+  "id": 450193861,
+  "center": {
+    "lat": 44.7853523,
+    "lon": 65.5174068
+  },
+  "tags": {
+    "addr:housenumber": "6",
+    "addr:street": "Султана Бейбарыса улица",
+    "amenity": "school",
+    "name": "Назарбаевская школа"
+  }
+},
+{
+  "type": "way",
+  "id": 450206552,
+  "center": {
+    "lat": 44.7859651,
+    "lon": 65.5203633
+  },
+  "tags": {
+    "addr:housenumber": "8",
+    "addr:street": "Султана Бейбарыса улица",
+    "amenity": "school",
+    "building": "school",
+    "building:levels": "3",
+    "name": "Казахско-турецкий лицей",
+    "name:en": "Kazakh-Turkish Lyceum (High school)"
+  }
+},
+{
+  "type": "way",
+  "id": 451054340,
+  "center": {
+    "lat": 44.8392752,
+    "lon": 65.4840550
+  },
+  "tags": {
+    "amenity": "kindergarten",
+    "building": "yes",
+    "name": "Детский сад №6 Балбулак",
+    "name:en": "Balbulak (#6)"
+  }
+},
+{
+  "type": "way",
+  "id": 451322572,
+  "center": {
+    "lat": 44.8374749,
+    "lon": 65.4991471
+  },
+  "tags": {
+    "addr:housenumber": "38",
+    "addr:street": "Абулхаир хан улица",
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "Поликлиника №1"
+  }
+},
+{
+  "type": "way",
+  "id": 452018207,
+  "center": {
+    "lat": 44.8751628,
+    "lon": 65.4615515
+  },
+  "tags": {
+    "addr:street": "Кокенов",
+    "amenity": "school",
+    "building": "yes",
+    "name": "№173 орта мектеп"
+  }
+},
+{
+  "type": "way",
+  "id": 452051439,
+  "center": {
+    "lat": 44.8713026,
+    "lon": 65.5252112
+  },
+  "tags": {
+    "addr:housenumber": "2",
+    "addr:street": "Аль Фараби улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №261"
+  }
+},
+{
+  "type": "way",
+  "id": 452053701,
+  "center": {
+    "lat": 44.8474654,
+    "lon": 65.4975380
+  },
+  "tags": {
+    "addr:housenumber": "26",
+    "addr:street": "Ауэзова улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Казахско-турецкий лицей №10",
+    "name:kk": "Kazak-Türk lisesi №10"
+  }
+},
+{
+  "type": "way",
+  "id": 452054073,
+  "center": {
+    "lat": 44.8406532,
+    "lon": 65.5132359
+  },
+  "tags": {
+    "addr:housenumber": "78",
+    "addr:street": "Коркыт Ата улица",
+    "amenity": "school",
+    "name": "Школа, гимназия"
+  }
+},
+{
+  "type": "way",
+  "id": 452054709,
+  "center": {
+    "lat": 44.8519284,
+    "lon": 65.5013327
+  },
+  "tags": {
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "ЖД Больница"
+  }
+},
+{
+  "type": "way",
+  "id": 452054727,
+  "center": {
+    "lat": 44.8472481,
+    "lon": 65.4988032
+  },
+  "tags": {
+    "amenity": "school",
+    "building": "yes",
+    "name": "Лицей"
+  }
+},
+{
+  "type": "way",
+  "id": 452055101,
+  "center": {
+    "lat": 44.8442027,
+    "lon": 65.4974457
+  },
+  "tags": {
+    "addr:housenumber": "21",
+    "addr:street": "Токмагамбетова улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Дворец школьников"
+  }
+},
+{
+  "type": "way",
+  "id": 452408448,
+  "center": {
+    "lat": 44.8673173,
+    "lon": 65.5010064
+  },
+  "tags": {
+    "addr:housenumber": "76а",
+    "addr:street": "Момышулы",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя шклоа №253"
+  }
+},
+{
+  "type": "way",
+  "id": 453241314,
+  "center": {
+    "lat": 44.8574773,
+    "lon": 65.5017474
+  },
+  "tags": {
+    "addr:housenumber": "7",
+    "addr:street": "Молдагулова",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №112"
+  }
+},
+{
+  "type": "way",
+  "id": 453241355,
+  "center": {
+    "lat": 44.8569481,
+    "lon": 65.4913057
+  },
+  "tags": {
+    "addr:housenumber": "6а",
+    "addr:street": "Каржаубаева",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №120"
+  }
+},
+{
+  "type": "way",
+  "id": 454254870,
+  "center": {
+    "lat": 44.8391362,
+    "lon": 65.5292434
+  },
+  "tags": {
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "Психоневрологический диспансер"
+  }
+},
+{
+  "type": "way",
+  "id": 454255392,
+  "center": {
+    "lat": 44.8397509,
+    "lon": 65.5299706
+  },
+  "tags": {
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "Перинатальный центр"
+  }
+},
+{
+  "type": "way",
+  "id": 454810624,
+  "center": {
+    "lat": 44.8264072,
+    "lon": 65.5090201
+  },
+  "tags": {
+    "addr:housenumber": "11",
+    "addr:street": "Гани Муратбаева",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Школа №198"
+  }
+},
+{
+  "type": "way",
+  "id": 454810625,
+  "center": {
+    "lat": 44.8294143,
+    "lon": 65.5201340
+  },
+  "tags": {
+    "addr:housenumber": "44",
+    "addr:street": "Гани Муратбаева",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Облатсная школа-интернат №8"
+  }
+},
+{
+  "type": "way",
+  "id": 454811176,
+  "center": {
+    "lat": 44.8303244,
+    "lon": 65.5195644
+  },
+  "tags": {
+    "addr:housenumber": "8а",
+    "addr:street": "Бахадура улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Областная исправительная школа-интернат №7"
+  }
+},
+{
+  "type": "way",
+  "id": 454855055,
+  "center": {
+    "lat": 44.8210849,
+    "lon": 65.5171924
+  },
+  "tags": {
+    "addr:housenumber": "56",
+    "addr:street": "Абая проспект",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Школа №140",
+    "name:en": "High school, #140"
+  }
+},
+{
+  "type": "way",
+  "id": 455040359,
+  "center": {
+    "lat": 44.8200442,
+    "lon": 65.5214117
+  },
+  "tags": {
+    "addr:country": "KZ",
+    "addr:housenumber": "108 К1",
+    "addr:street": "Иманова улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №233",
+    "name:en": "High school, #233"
+  }
+},
+{
+  "type": "way",
+  "id": 455040361,
+  "center": {
+    "lat": 44.8191915,
+    "lon": 65.5225716
+  },
+  "tags": {
+    "addr:country": "KZ",
+    "addr:housenumber": "108А",
+    "addr:street": "Иманова улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №12",
+    "name:en": "#12"
+  }
+},
+{
+  "type": "way",
+  "id": 455067355,
+  "center": {
+    "lat": 44.8349030,
+    "lon": 65.5347166
+  },
+  "tags": {
+    "addr:housenumber": "80А",
+    "addr:street": "Шугыла микрорайон",
+    "amenity": "kindergarten",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Нур-Шугыла"
+  }
+},
+{
+  "type": "way",
+  "id": 456532430,
+  "center": {
+    "lat": 44.8504725,
+    "lon": 65.5439116
+  },
+  "tags": {
+    "addr:housenumber": "16",
+    "addr:street": "Акмаржан-29 улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №271"
+  }
+},
+{
+  "type": "way",
+  "id": 457211140,
+  "center": {
+    "lat": 44.8527799,
+    "lon": 65.5008143
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "Школа, лицей №6 им. Панфилова"
+  }
+},
+{
+  "type": "way",
+  "id": 463194072,
+  "center": {
+    "lat": 44.7661626,
+    "lon": 65.5465930
+  },
+  "tags": {
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №176"
+  }
+},
+{
+  "type": "way",
+  "id": 463242673,
+  "center": {
+    "lat": 44.7709941,
+    "lon": 65.5527082
+  },
+  "tags": {
+    "addr:housenumber": "23а",
+    "addr:street": "Сакена Сейфуллина улица",
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №172"
+  }
+},
+{
+  "type": "way",
+  "id": 463242674,
+  "center": {
+    "lat": 44.7696789,
+    "lon": 65.5661488
+  },
+  "tags": {
+    "amenity": "school",
+    "building": "yes",
+    "name": "Средняя школа №257"
+  }
+},
+{
+  "type": "way",
+  "id": 465605327,
+  "center": {
+    "lat": 44.8424205,
+    "lon": 65.4828495
+  },
+  "tags": {
+    "amenity": "hospital",
+    "building": "yes",
+    "healthcare": "hospital",
+    "int_name": "Jedel järdem stancïyası",
+    "name": "Жедел жәрдем станциясыпункт",
+    "name:en": "Traumotology station",
+    "name:kk": "Жедел жәрдем станциясы",
+    "name:ru": "Травматологический пункт"
+  }
+},
+{
+  "type": "way",
+  "id": 754312015,
+  "center": {
+    "lat": 44.8336853,
+    "lon": 65.5066017
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 759221025,
+  "center": {
+    "lat": 44.8342647,
+    "lon": 65.5034045
+  },
+  "tags": {
+    "amenity": "clinic"
+  }
+},
+{
+  "type": "way",
+  "id": 777916800,
+  "center": {
+    "lat": 44.8422227,
+    "lon": 65.4822388
+  },
+  "tags": {
+    "amenity": "hospital",
+    "healthcare": "hospital",
+    "int_name": "Qalalıq awrwxana",
+    "name": "Қалалық аурухана",
+    "name:en": "Urban Hospital",
+    "name:kk": "Қалалық аурухана",
+    "name:ru": "Городская больница"
+  }
+},
+{
+  "type": "way",
+  "id": 793020061,
+  "center": {
+    "lat": 44.8273931,
+    "lon": 65.4892849
+  },
+  "tags": {
+    "amenity": "kindergarten"
+  }
+},
+{
+  "type": "way",
+  "id": 793020066,
+  "center": {
+    "lat": 44.8277820,
+    "lon": 65.4746632
+  },
+  "tags": {
+    "amenity": "school"
+  }
+},
+{
+  "type": "way",
+  "id": 1094100001,
+  "center": {
+    "lat": 44.7880573,
+    "lon": 65.5189113
+  },
+  "tags": {
+    "addr:city": "Қызылорда",
+    "addr:housenumber": "5",
+    "addr:street": "Султана Бейбарыса улица",
+    "amenity": "school",
+    "name": "№264 Тәкей Есетов атындағы мектеп-лицейі"
+  }
+},
+{
+  "type": "way",
+  "id": 1158397949,
+  "center": {
+    "lat": 44.8939728,
+    "lon": 65.4671661
+  },
+  "tags": {
+    "amenity": "kindergarten",
+    "building": "school",
+    "name": "Сыр Дидары"
+  }
+},
+{
+  "type": "way",
+  "id": 1158397950,
+  "center": {
+    "lat": 44.8940578,
+    "lon": 65.4680600
+  },
+  "tags": {
+    "addr:housenumber": "32/1",
+    "addr:street": "Абенова",
+    "amenity": "clinic",
+    "building": "yes",
+    "name": "Врачебная амбулатория"
+  }
+},
+{
+  "type": "way",
+  "id": 1338349553,
+  "center": {
+    "lat": 44.8859632,
+    "lon": 65.4372406
+  },
+  "tags": {
+    "amenity": "school",
+    "name": "МЕКТЕП"
+  }
+},
+{
+  "type": "relation",
+  "id": 5984176,
+  "center": {
+    "lat": 44.8517964,
+    "lon": 65.4701707
+  },
+  "tags": {
+    "addr:housenumber": "35",
+    "addr:street": "Акмечит микрорайон",
+    "amenity": "school",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "школа №136 им. Жургенова",
+    "name:en": "School #136",
+    "name:ru": "школа №136 им. Жургенова",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 5984177,
+  "center": {
+    "lat": 44.8530012,
+    "lon": 65.4680689
+  },
+  "tags": {
+    "addr:housenumber": "34",
+    "addr:street": "Акмечит микрорайон",
+    "amenity": "school",
+    "building": "yes",
+    "building:levels": "4",
+    "name": "школа №9 им. Н. Ильясова",
+    "name:en": "School #9",
+    "name:ru": "школа №9 им. Н. Ильясова",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 6679722,
+  "center": {
+    "lat": 44.8076266,
+    "lon": 65.5398227
+  },
+  "tags": {
+    "addr:housenumber": "54",
+    "addr:street": "Туркестан улица",
+    "amenity": "school",
+    "building": "school",
+    "name": "Мурагер",
+    "name:en": "Murager",
+    "name:kk": "Мұрагер",
+    "name:ru": "Мурагер",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 6719887,
+  "center": {
+    "lat": 44.8405049,
+    "lon": 65.5311996
+  },
+  "tags": {
+    "amenity": "clinic",
+    "building": "yes",
+    "healthcare": "clinic",
+    "name": "Областная инфекционная больница",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 7903301,
+  "center": {
+    "lat": 44.7730624,
+    "lon": 65.5391142
+  },
+  "tags": {
+    "addr:housenumber": "25/1",
+    "addr:street": "Амангельды",
+    "amenity": "hospital",
+    "building": "hospital",
+    "name": "Областная детская больница",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}

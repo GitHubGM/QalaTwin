@@ -1,5 +1,16 @@
 import { getDictionary, numberFormatter, type Lang } from '../i18n';
-import { facilityKinds, type FacilityCounts as Counts } from '../lib/facilities';
+import { districtIds } from '../lib/calc';
+import { countServedFacilities, facilityKinds, type FacilityCounts as Counts } from '../lib/facilities';
+
+const mappedSchools = countServedFacilities(districtIds).school;
+
+export function FacilityCoverageNote({ lang }: { lang: Lang }) {
+  const labels = getDictionary(lang).facilities;
+  return <p className="facility-coverage">
+    {labels.coverage.replace('{n}', numberFormatter(lang, 0).format(mappedSchools))}{' '}
+    <a href="https://www.gov.kz/memleket/entities/kyzylorda/activities/287" target="_blank" rel="noreferrer">{labels.coverageSource}</a>
+  </p>;
+}
 
 export default function FacilityCounts({ lang, scope, counts }: {
   lang: Lang;
@@ -20,5 +31,6 @@ export default function FacilityCounts({ lang, scope, counts }: {
     <p>{district ? labels.districtNote : labels.branchNote}{' '}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">{labels.attribution}</a>
     </p>
+    <FacilityCoverageNote lang={lang}/>
   </section>;
 }

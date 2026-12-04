@@ -7,22 +7,32 @@ const invalidJson = "Return a complete valid JSON object with every required pro
 const truncated = "Your previous answer was cut off. Keep each explanation to 1–2 short sentences and finish the JSON object.";
 
 export type ModelProvider = "local" | "cloud";
-type Endpoint = { provider: ModelProvider; url: string; model: string; key?: string };
+type Endpoint = { provider: ModelProvider; url: string; model: string; headers: Record<string, string> };
 class InvalidOutput extends Error {}
 
-function configuredEndpoints(): Endpoint[] {
-  const localBase = process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434";
-  const endpoints: Endpoint[] = [{
-    provider: "local", url: localBase.replace(/\/+$/, "") + "/api/chat",
-    model: process.env.OLLAMA_MODEL || "qwen3:8b", key: process.env.OLLAMA_API_KEY,
-  }];
+function providerHeaders(key?: string) {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (key) headers.Authorization = "Bearer " + key;
+  return headers;
+}
+
+export function localOllama() {
+  const retention = process.env.AI_KEEP_ALIVE?.trim() || "24h";
+  return {
+    base: (process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, ""),
+    model: process.env.OLLAMA_MODEL || "qwen3:8b",
+    headers: providerHeaders(process.env.OLLAMA_API_KEY),
+    keepAlive: /^-?\d+$/.test(retention) ? Number(retention) : retention,
+  };
+}
+
+export function cloudFallback(): Endpoint | undefined {
   const base = process.env.AI_FALLBACK_BASE_URL?.trim();
   const key = process.env.AI_FALLBACK_API_KEY?.trim();
   const model = process.env.AI_FALLBACK_MODEL?.trim();
-  if (base && key && model) {
-    endpoints.push({ provider: "cloud", url: base.replace(/\/+$/, "") + "/chat/completions", model, key });
-  }
-  return endpoints;
+  if (base && key && model) return {
+    provider: "cloud", url: base.replace(/\/+$/, "") + "/chat/completions", model, headers: providerHeaders(key),
+  };
 }
 
 async function readCompletion(response: Response, endpoint: Endpoint) {
@@ -55,22 +65,23 @@ export async function generateJson<T>(
 ) {
   const start = Date.now();
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(overallTimeoutMs)]);
-  const endpoints = configuredEndpoints();
+  const local = localOllama();
+  const endpoints: Endpoint[] = [{ provider: "local", url: local.base + "/api/chat", model: local.model, headers: local.headers }];
+  const fallback = cloudFallback();
+  if (fallback) endpoints.push(fallback);
   const { $schema: _schemaVersion, ...format } = z.toJSONSchema(schema);
   const messages = [
     { role: "system", content: instructions + "\nReturn JSON matching this schema:\n" + JSON.stringify(format) },
     { role: "user", content: JSON.stringify(input) },
   ];
   for (const endpoint of endpoints) {
-    const { provider, url, model, key } = endpoint;
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    if (key) headers.Authorization = "Bearer " + key;
+    const { provider, url, model, headers } = endpoint;
     for (let attempt = 1; attempt <= 2; attempt++) {
       deadline.throwIfAborted();
       const attemptSignal = AbortSignal.any([deadline, AbortSignal.timeout(timeoutMs)]);
       try {
         const body = provider === "local" ? {
-          model, messages, format, stream: false, think: false, keep_alive: "15m",
+          model, messages, format, stream: false, think: false, keep_alive: local.keepAlive,
           options: { temperature: 0, num_ctx: 8192, num_predict: maxTokens },
         } : {
           model, messages, response_format: { type: "json_object" }, temperature: 0, max_tokens: maxTokens,

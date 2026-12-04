@@ -31,3 +31,12 @@ export function numberFormatter(lang: Lang, digits = 1) {
     maximumFractionDigits: digits,
   });
 }
+
+export function formatSchoolBalance(lang: Lang, balance: number): string {
+  const labels = getDictionary(lang).results;
+  if (balance === 0) return labels.socialBalanced;
+  const magnitude = numberFormatter(lang, 0).format(Math.abs(balance));
+  return labels.socialBalanceValue
+    .replace("{label}", balance < 0 ? labels.socialDeficit : labels.socialSurplus)
+    .replace("{value}", balance < 0 ? magnitude : "+" + magnitude);
+}
