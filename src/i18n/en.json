@@ -270,6 +270,15 @@
     "substation": "Expand substation capacity",
     "energy_efficiency": "Improve energy efficiency"
   },
+  "measureHow": {
+    "label": "How",
+    "road_capacity": "add turning lanes at intersections, adaptive traffic signals, and widen the district’s narrow streets.",
+    "bus_route": "a new route or more frequent buses from the housing area to the centre, with stops at the new buildings.",
+    "water_main": "lay a parallel pipe or replace a section of the main with a larger diameter, and upgrade the pumping station.",
+    "water_saving": "apartment water meters, water-saving fixtures, and treated water for irrigation.",
+    "substation": "replace or add a transformer at the district substation and run a new 10 kV feeder to the site.",
+    "energy_efficiency": "LED lighting, automated heating and ventilation controls, and energy class A for new buildings."
+  },
   "ranking": {
     "heading": "Where should I build it?",
     "description": "The same buildings are tested in every district. First place has the lowest load on its busiest network after construction.",

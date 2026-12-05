@@ -145,6 +145,8 @@ function RecommendationSteps({ analysis, lang }: { analysis: AnalysisResponse; l
               return <li key={item.measureId}>
                 <b>{d.measureNames[item.measureId]} · {measureQuantity(lang, item.measureId, item.amount)}</b>
                 <p>{item.reason}</p>
+                {/* How the measure is carried out: fixed text per measure, so it never depends on the model. */}
+                <p className="measure-how"><b>{d.measureHow.label}:</b> {d.measureHow[item.measureId]}</p>
               </li>;
             })}</ul>}
           </Step>

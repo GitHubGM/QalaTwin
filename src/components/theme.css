@@ -496,6 +496,8 @@
   border-radius: 12px;
 }
 .qt-app .ai-prose li p { color: var(--sub); }
+.qt-app .ai-prose li .measure-how { color: var(--muted); }
+.qt-app .ai-prose li .measure-how b { color: var(--sub); font-weight: 600; }
 .qt-app .measure-estimate { background: #fffaf0; border-color: #f0dfb8; border-radius: 12px; }
 .qt-app .measure-estimate dd { font-size: 16px; }
 

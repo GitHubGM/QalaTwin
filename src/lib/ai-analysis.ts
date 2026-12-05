@@ -145,7 +145,7 @@ export async function analyzePlan(
     "Recommend catalog measures only where justified. Use each measure ID at most once and stay in its allowed range.",
     "Prefer the lowest-cost set that brings every network to 90% or below. Catalog costPerUnit is synthetic, in million KZT per capacity unit or percentage point. The months field is an illustrative lead time. The calculator computes the final estimates.",
     "A demand_reduction_percent measure reduces only the demand added by the planned objects, never the district's existing demand. A capacity measure adds capacity in the network's unit.",
-    "Explain each reason qualitatively. The calculator separately displays verified amounts and outcomes.",
+    "Explain each reason qualitatively: why the measure suits this district and what it changes on the ground there. Do not just repeat the measure's name. The calculator separately displays verified amounts and outcomes.",
     "If no measure is warranted return an empty measures array and explicitly explain why in the summary.",
     "Do not recommend, compare or rank districts. The interface shows the calculated district ranking.",
     "The forecast compares first critical years without and with the plan at fixed capacity. Only existing demand grows at synthetic annual rates. Zero means critical now and null means the threshold was not crossed within the horizon. Describe these estimates as illustrative.",
